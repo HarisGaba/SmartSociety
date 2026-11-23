@@ -1,0 +1,357 @@
+﻿@model IEnumerable<SmartSociety.Models.GateLog>
+
+@{
+    ViewData["Title"] = "Gate Logs";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count();
+    int entered = Model.Count(l => l.Status == "Entered");
+    int exited = Model.Count(l => l.Status == "Exited");
+    int inside = Model.Count(l => l.Status == "Entered" && !l.ExitTime.HasValue);
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Gate Logs</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total entr@(total != 1 ? "ies" : "y") recorded · @inside visitor@(inside != 1 ? "s" : "") currently inside
+        </p>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <i class="ri-history-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total logs</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <i class="ri-login-box-line text-emerald-600 text-sm"></i>
+        <span class="text-sm font-bold text-emerald-700">@entered</span>
+        <span class="text-xs text-emerald-600">Entered</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <i class="ri-logout-box-line text-slate-500 text-sm"></i>
+        <span class="text-sm font-bold text-slate-900">@exited</span>
+        <span class="text-xs text-slate-500">Exited</span>
+    </div>
+
+    @if (inside > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 shadow-sm">
+            <span class="relative flex h-2 w-2">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-amber-500"></span>
+            </span>
+            <span class="text-sm font-bold text-amber-700">@inside</span>
+            <span class="text-xs text-amber-600">Still inside</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-500">
+                <i class="ri-door-closed-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No gate logs yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Entry records will appear here once guards verify visitor passes.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search visitor, guard, flat…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Entered')" id="f-Entered" class="ss-filter-btn">Entered</button>
+            <button onclick="setFilter('Exited')" id="f-Exited" class="ss-filter-btn">Exited</button>
+            @if (inside > 0)
+            {
+                <button onclick="setFilter('inside')" id="f-inside" class="ss-filter-btn text-amber-600 border-amber-200">
+                    Still inside (@inside)
+                </button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-logs-table">
+
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Flat</th>
+                        <th>Guard</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        bool stillInside = log.Status == "Entered" && !log.ExitTime.HasValue;
+                        string statusKey = stillInside ? "inside" : log.Status;
+
+                        string visitorName = log.Visitor?.VisitorName ?? "Unknown";
+                        string initials = string.Join("", visitorName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "?";
+
+                        string guardName = log.Guard?.FullName ?? "Unknown";
+                        string guardInitials = string.Join("", guardName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(guardInitials)) guardInitials = "?";
+
+                        // Duration calc
+                        string duration = "—";
+                        if (log.ExitTime.HasValue)
+                        {
+                            var span = log.ExitTime.Value - log.EntryTime;
+                            duration = span.TotalHours >= 1
+                                ? $"{(int)span.TotalHours}h {span.Minutes}m"
+                                : $"{span.Minutes}m";
+                        }
+
+                        string flatLabel = log.Visitor?.Flat != null
+                            ? log.Visitor.Flat.BlockName + " " + log.Visitor.Flat.FlatNumber
+                            : "";
+
+                        <tr data-search="@((visitorName + " " + (log.Visitor?.Phone ?? "") + " " + guardName + " " + flatLabel).ToLower())"
+                            data-status="@log.Status"
+                            data-inside="@stillInside.ToString().ToLower()">
+
+                            <!-- Visitor -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@visitorName</p>
+                                        <p class="mb-0 flex items-center gap-1 text-xs text-slate-400">
+                                            <i class="ri-phone-line"></i>@(log.Visitor?.Phone ?? "—")
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Flat -->
+                            <td>
+                                @if (log.Visitor?.Flat != null)
+                                {
+                                    <span class="ss-badge ss-badge-blue">
+                                        <i class="ri-building-line"></i>
+                                        @log.Visitor.Flat.BlockName – @log.Visitor.Flat.FlatNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">—</span>
+                                }
+                            </td>
+
+                            <!-- Guard -->
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @guardInitials
+                                    </div>
+                                    <span class="text-sm font-medium text-slate-700">@guardName</span>
+                                </div>
+                            </td>
+
+                            <!-- Entry -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm font-medium text-slate-800">@log.EntryTime.ToString("dd MMM")</span>
+                                    <span class="text-xs text-slate-400">@log.EntryTime.ToString("hh:mm tt")</span>
+                                </div>
+                            </td>
+
+                            <!-- Exit -->
+                            <td>
+                                @if (log.ExitTime.HasValue)
+                                {
+                                    <div class="flex flex-col gap-0.5">
+                                        <span class="text-sm font-medium text-slate-800">@log.ExitTime.Value.ToString("dd MMM")</span>
+                                        <span class="text-xs text-slate-400">@log.ExitTime.Value.ToString("hh:mm tt")</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-amber">
+                                        <span class="relative flex h-1.5 w-1.5">
+                                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+                                            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                        </span>
+                                        Still inside
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Duration -->
+                            <td>
+                                <span class="text-sm text-slate-600">@duration</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (log.Status == "Entered")
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Entered
+                                    </span>
+                                }
+                                else if (log.Status == "Exited")
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Exited
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-amber">@log.Status</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> logs
+            </p>
+            <p class="text-xs text-slate-400">@entered entered · @exited exited · @inside still inside</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-logs-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const statusVal = row.dataset.status || '';
+                const isInside = row.dataset.inside === 'true';
+
+                const matchSearch = !q || searchText.includes(q);
+                let matchFilter = true;
+                if (activeFilter === 'Entered') matchFilter = statusVal === 'Entered';
+                else if (activeFilter === 'Exited') matchFilter = statusVal === 'Exited';
+                else if (activeFilter === 'inside') matchFilter = isInside;
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+
+        @@keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping {
+            animation: ping 1s cubic-bezier(0,0,0.2,1) infinite;
+        }
+    </style>
+}

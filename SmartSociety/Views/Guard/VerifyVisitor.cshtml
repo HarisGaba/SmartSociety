@@ -1,0 +1,83 @@
+﻿@{
+    ViewData["Title"] = "Verify Visitor";
+    Layout = "_GuardLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-6">
+        <h1 class="text-xl font-bold text-slate-900">Verify Visitor</h1>
+        <p class="mt-0.5 text-sm text-slate-500">Enter the visitor's gate pass code to confirm their entry authorisation.</p>
+    </div>
+
+    <!-- ERROR -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <!-- VERIFY CARD -->
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="ri-key-2-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Gate Pass Verification</h2>
+                    <p class="mb-0 text-xs text-slate-500">Confirm visitor authorisation before allowing entry</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Guard" asp-action="VerifyVisitor" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="mb-6">
+                <label class="ss-label">Gate pass code</label>
+                <div class="relative">
+                    <i class="ri-key-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text"
+                           name="gatePassCode"
+                           placeholder="Enter gate pass code"
+                           autocomplete="off"
+                           autofocus
+                           required
+                           class="ss-input pl-10 font-mono tracking-widest uppercase" />
+                </div>
+                <p class="mt-2 text-xs text-slate-400">Enter the exact code the resident provided to their visitor.</p>
+            </div>
+
+            <!-- Security note -->
+            <div class="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+                    <i class="ri-shield-check-line"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-sm font-semibold text-amber-900">Security check</p>
+                    <p class="mb-0 mt-0.5 text-xs leading-5 text-amber-700">
+                        Verify the pass before allowing entry. Expired or used passes must be rejected.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-search-eye-line"></i>Verify visitor
+                </button>
+                <a asp-controller="Guard" asp-action="Index" class="ss-btn ss-btn-ghost">
+                    <i class="ri-arrow-left-line"></i>Back to dashboard
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

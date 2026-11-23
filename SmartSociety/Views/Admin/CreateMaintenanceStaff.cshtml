@@ -1,0 +1,123 @@
+﻿@{
+    ViewData["Title"] = "Create Maintenance Staff";
+    Layout = "_AdminLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Create Maintenance Staff</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Create a new account for a society maintenance staff member.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Staff" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to staff
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <i class="ri-user-settings-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Staff Information</h2>
+                    <p class="mb-0 text-xs text-slate-500">Details required to create the staff account</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateMaintenanceStaff" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <div>
+                    <label class="ss-label">Full Name</label>
+                    <div class="relative">
+                        <i class="ri-user-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" name="fullName" placeholder="Staff member's full name"
+                               required class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="ss-label">Email Address</label>
+                    <div class="relative">
+                        <i class="ri-mail-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="email" name="email" placeholder="staff@example.com"
+                               required class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="ss-label">Phone Number</label>
+                    <div class="relative">
+                        <i class="ri-phone-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="tel" name="phoneNumber" placeholder="+92 300 000 0000"
+                               required class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="ss-label">Password</label>
+                    <div class="relative">
+                        <i class="ri-lock-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" name="password" id="pw" placeholder="Create a password"
+                               required class="ss-input pl-10 pr-10" />
+                        <button type="button" onclick="togglePw()"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i id="pw-icon" class="ri-eye-off-line"></i>
+                        </button>
+                    </div>
+                    <p class="mt-1.5 text-xs text-slate-400">Staff member will use this password to sign in.</p>
+                </div>
+
+                <div class="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-4">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                        <i class="ri-tools-line"></i>
+                    </div>
+                    <div>
+                        <p class="mb-0 text-sm font-semibold text-emerald-900">Maintenance Role</p>
+                        <p class="mb-0 mt-0.5 text-xs leading-5 text-emerald-700">
+                            This account will have access to the Maintenance Portal — assigned complaints and status updates only.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-user-add-line"></i>Create staff account
+                </button>
+                <a asp-controller="Admin" asp-action="Staff" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function togglePw() {
+            const i = document.getElementById('pw');
+            const ic = document.getElementById('pw-icon');
+            i.type = i.type === 'password' ? 'text' : 'password';
+            ic.className = i.type === 'password' ? 'ri-eye-off-line' : 'ri-eye-line';
+        }
+    </script>
+}

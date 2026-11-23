@@ -1,0 +1,308 @@
+﻿@model IEnumerable<SmartSociety.Models.MaintenanceBill>
+
+@{
+    ViewData["Title"] = "Maintenance Bills";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count();
+    int paid = Model.Count(b => b.PaymentStatus == "Paid");
+    int pending = Model.Count(b => b.PaymentStatus == "Pending");
+    int overdue = Model.Count(b => b.PaymentStatus != "Paid" && b.DueDate < DateTime.Today);
+    decimal totalAmt = Model.Sum(b => b.AmountDue);
+    decimal paidAmt = Model.Where(b => b.PaymentStatus == "Paid").Sum(b => b.AmountDue);
+    decimal dueAmt = totalAmt - paidAmt;
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Maintenance Bills</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total bill@(total != 1 ? "s" : "") · Rs. @totalAmt.ToString("N0") total raised
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateMaintenanceBill" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Create bill
+    </a>
+</div>
+
+
+<!-- ============================================================
+     FINANCIAL SUMMARY CARDS
+     ============================================================ -->
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Raised</p>
+        <p class="text-2xl font-bold text-slate-900">Rs. @totalAmt.ToString("N0")</p>
+        <p class="text-xs text-slate-500">@total bill@(total != 1 ? "s" : "")</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Collected</p>
+        <p class="text-2xl font-bold text-emerald-700">Rs. @paidAmt.ToString("N0")</p>
+        <p class="text-xs text-emerald-600">@paid paid</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">Outstanding</p>
+        <p class="text-2xl font-bold text-amber-700">Rs. @dueAmt.ToString("N0")</p>
+        <p class="text-xs text-amber-600">@pending pending</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border @(overdue > 0 ? "border-red-200 bg-red-50" : "border-slate-200 bg-white") p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider @(overdue > 0 ? "text-red-500" : "text-slate-400")">Overdue</p>
+        <p class="text-2xl font-bold @(overdue > 0 ? "text-red-700" : "text-slate-900")">@overdue</p>
+        <p class="text-xs @(overdue > 0 ? "text-red-500" : "text-slate-400")">past due date</p>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-emerald-50 text-emerald-500">
+                <i class="ri-file-list-3-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No bills created yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Create your first maintenance bill to get started.</p>
+            <a asp-controller="Admin" asp-action="CreateMaintenanceBill" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Create first bill
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search flat, block, amount…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Paid')" id="f-Paid" class="ss-filter-btn">Paid</button>
+            <button onclick="setFilter('Pending')" id="f-Pending" class="ss-filter-btn">Pending</button>
+            @if (overdue > 0)
+            {
+                <button onclick="setFilter('overdue')" id="f-overdue" class="ss-filter-btn text-red-600 border-red-200">
+                    <i class="ri-alarm-warning-line mr-1"></i>Overdue (@overdue)
+                </button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-bills-table">
+
+                <thead>
+                    <tr>
+                        <th>Bill</th>
+                        <th>Flat</th>
+                        <th>Amount Due</th>
+                        <th>Breakdown</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var bill in Model)
+                    {
+                        bool isOverdue = bill.PaymentStatus != "Paid" && bill.DueDate < DateTime.Today;
+                        bool isDueToday = bill.PaymentStatus != "Paid" && bill.DueDate.Date == DateTime.Today;
+                        string flatLabel = bill.Flat != null
+                            ? bill.Flat.BlockName + " " + bill.Flat.FlatNumber
+                            : "";
+                        string statusVal = bill.PaymentStatus ?? "Pending";
+
+                        <tr data-search="@(("#" + bill.BillId + " " + flatLabel + " " + bill.AmountDue.ToString("N2") + " " + statusVal).ToLower())"
+                            data-status="@statusVal"
+                            data-overdue="@isOverdue.ToString().ToLower()">
+
+                            <!-- Bill ID -->
+                            <td>
+                                <span class="inline-flex h-8 min-w-[2.5rem] items-center justify-center rounded-lg bg-slate-100 px-2.5 text-xs font-bold text-slate-600">
+                                    #@bill.BillId
+                                </span>
+                            </td>
+
+                            <!-- Flat -->
+                            <td>
+                                @if (bill.Flat != null)
+                                {
+                                    <span class="ss-badge ss-badge-blue">
+                                        <i class="ri-building-line"></i>
+                                        @bill.Flat.BlockName – @bill.Flat.FlatNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">—</span>
+                                }
+                            </td>
+
+                            <!-- Total amount -->
+                            <td>
+                                <p class="mb-0 text-sm font-bold text-slate-900">Rs. @bill.AmountDue.ToString("N0")</p>
+                            </td>
+
+                            <!-- Breakdown tooltip-style -->
+                            <td>
+                                <div class="flex flex-col gap-0.5 text-xs text-slate-500">
+                                    <span><i class="ri-drop-line text-blue-400"></i> Water: Rs. @bill.WaterCharges.ToString("N0")</span>
+                                    <span><i class="ri-shield-line text-slate-400"></i> Security: Rs. @bill.SecurityCharges.ToString("N0")</span>
+                                    <span><i class="ri-tools-line text-amber-400"></i> Repair: Rs. @bill.RepairCharges.ToString("N0")</span>
+                                </div>
+                            </td>
+
+                            <!-- Due Date -->
+                            <td>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="ri-calendar-line text-slate-400 text-xs"></i>
+                                    <span class="text-sm @(isOverdue ? "font-semibold text-red-600" : isDueToday ? "font-semibold text-amber-600" : "text-slate-600")">
+                                        @bill.DueDate.ToString("dd MMM yyyy")
+                                    </span>
+                                    @if (isOverdue)
+                                    {
+                                        <span class="ss-badge ss-badge-red">Overdue</span>
+                                    }
+                                    else if (isDueToday)
+                                    {
+                                        <span class="ss-badge ss-badge-amber">Today</span>
+                                    }
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (bill.PaymentStatus == "Paid")
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Paid
+                                    </span>
+                                }
+                                else if (bill.PaymentStatus == "Pending")
+                                {
+                                    <span class="ss-badge ss-badge-amber">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>Pending
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">@bill.PaymentStatus</span>
+                                }
+                            </td>
+
+                            <!-- Action -->
+                            <td class="text-right">
+                                <a asp-controller="Admin"
+                                   asp-action="EditMaintenanceBill"
+                                   asp-route-id="@bill.BillId"
+                                   class="ss-btn ss-btn-ghost ss-btn-sm">
+                                    <i class="ri-edit-line"></i>
+                                    <span class="hidden sm:inline">Edit</span>
+                                </a>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex flex-col gap-1 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> bills
+            </p>
+            <p class="text-xs text-slate-400">@paid paid · @pending pending · @overdue overdue</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-bills-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const statusVal = row.dataset.status || '';
+                const isOverdue = row.dataset.overdue === 'true';
+
+                const matchSearch = !q || searchText.includes(q);
+                let matchFilter = true;
+                if (activeFilter === 'Paid') matchFilter = statusVal === 'Paid';
+                else if (activeFilter === 'Pending') matchFilter = statusVal === 'Pending';
+                else if (activeFilter === 'overdue') matchFilter = isOverdue;
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .ss-filter-btn:hover { background: rgb(241 245 249); color: rgb(15 23 42); }
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

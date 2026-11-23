@@ -1,0 +1,117 @@
+﻿@model SmartSociety.Models.Resident
+
+@{
+    ViewData["Title"] = "Assign Flat";
+    Layout = "_AdminLayout";
+    var flats = ViewBag.Flats as List<SmartSociety.Models.Flat>;
+
+    string resName = Model.User?.FullName ?? Model.User?.UserName ?? "Resident";
+    string initials = string.Join("", resName.Split(' ')
+        .Where(w => w.Length > 0).Take(2)
+        .Select(w => w[0].ToString().ToUpper()));
+    if (string.IsNullOrEmpty(initials)) initials = "?";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6">
+        <h1 class="text-xl font-bold text-slate-900">Assign Flat</h1>
+        <p class="mt-0.5 text-sm text-slate-500">Link a flat to this resident's account.</p>
+    </div>
+
+    <!-- Resident card -->
+    <div class="mb-5 ss-card">
+        <div class="ss-card-body">
+            <div class="flex items-center gap-4">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                    @initials
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="mb-0 font-bold text-slate-900">@resName</p>
+                    <p class="mb-0 flex items-center gap-1.5 text-xs text-slate-400">
+                        <i class="ri-mail-line"></i>@(Model.User?.Email ?? "—")
+                    </p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <span class="ss-badge ss-badge-slate">Resident #@Model.ResidentId</span>
+                        @if (Model.ResidentType == "Owner")
+                        {
+                            <span class="ss-badge ss-badge-purple"><i class="ri-user-star-line"></i>Owner</span>
+                        }
+                        else
+                        {
+                            <span class="ss-badge ss-badge-amber"><i class="ri-user-line"></i>@Model.ResidentType</span>
+                        }
+                        @if (Model.Flat != null)
+                        {
+                            <span class="ss-badge ss-badge-green"><i class="ri-building-line"></i>Currently: @Model.Flat.BlockName – @Model.Flat.FlatNumber</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign form -->
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="ri-home-gear-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Select Flat</h2>
+                    <p class="mb-0 text-xs text-slate-500">Choose the flat to assign to this resident</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="AssignFlat" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="residentId" value="@Model.ResidentId" />
+
+            <div class="mb-5">
+                <label class="ss-label">Available Flats</label>
+                <select name="flatId" required class="ss-select">
+                    <option value="">— Select a flat —</option>
+                    @if (flats != null)
+                    {
+                        foreach (var flat in flats)
+                        {
+                            <option value="@flat.FlatId"
+                                    selected="@(Model.FlatId == flat.FlatId ? "selected" : null)">
+                                Block @flat.BlockName – @flat.FlatNumber (@flat.OccupancyType)
+                            </option>
+                        }
+                    }
+                </select>
+                <p class="mt-1.5 text-xs text-slate-400">
+                    @(flats?.Count ?? 0) flat@(flats?.Count != 1 ? "s" : "") available
+                </p>
+            </div>
+
+            @if (Model.Flat != null)
+            {
+                <div class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                    <i class="ri-information-line mt-0.5 text-amber-600"></i>
+                    <p class="mb-0 text-sm text-amber-700">
+                        This resident is currently assigned to <strong>@Model.Flat.BlockName – @Model.Flat.FlatNumber</strong>. Selecting a different flat will move them.
+                    </p>
+                </div>
+            }
+
+            <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-check-line"></i>Assign flat
+                </button>
+                <a asp-controller="Admin" asp-action="Residents" class="ss-btn ss-btn-ghost">
+                    <i class="ri-arrow-left-line"></i>Cancel
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

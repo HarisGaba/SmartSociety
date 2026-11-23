@@ -1,0 +1,314 @@
+﻿@model IEnumerable<SmartSociety.Models.Visitor>
+
+@{
+    ViewData["Title"] = "Visitors";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count();
+    int active = Model.Count(v => !v.IsUsed && DateTime.Now <= v.ValidUntil);
+    int used = Model.Count(v => v.IsUsed);
+    int expired = Model.Count(v => !v.IsUsed && DateTime.Now > v.ValidUntil);
+    int withVeh = Model.Count(v => !string.IsNullOrWhiteSpace(v.VehicleNumber));
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Visitors</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total visitor record@(total != 1 ? "s" : "") · @active active pass@(active != 1 ? "es" : "")
+        </p>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+            <i class="ri-group-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span class="text-sm font-bold text-emerald-700">@active</span>
+        <span class="text-xs text-emerald-600">Active</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+        <span class="text-sm font-bold text-slate-900">@used</span>
+        <span class="text-xs text-slate-500">Used</span>
+    </div>
+
+    @if (expired > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-red-500"></span>
+            <span class="text-sm font-bold text-red-700">@expired</span>
+            <span class="text-xs text-red-600">Expired</span>
+        </div>
+    }
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+            <i class="ri-car-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@withVeh</span>
+        <span class="text-xs text-slate-500">With vehicle</span>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-violet-50 text-violet-500">
+                <i class="ri-user-search-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No visitors yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Visitor records will appear here once residents issue gate passes.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search name, phone, flat, pass…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('active')" id="f-active" class="ss-filter-btn">Active</button>
+            <button onclick="setFilter('used')" id="f-used" class="ss-filter-btn">Used</button>
+            <button onclick="setFilter('expired')" id="f-expired" class="ss-filter-btn">Expired</button>
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-visitors-table">
+
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Visiting</th>
+                        <th>Gate Pass</th>
+                        <th>Vehicle</th>
+                        <th>Validity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        bool isActive = !v.IsUsed && DateTime.Now <= v.ValidUntil;
+                        bool isExpired = !v.IsUsed && DateTime.Now > v.ValidUntil;
+                        string statusKey = v.IsUsed ? "used" : isExpired ? "expired" : "active";
+
+                        string initials = string.Join("", v.VisitorName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "?";
+
+                        <tr data-search="@((v.VisitorName + " " + v.Phone + " " + v.GatePassCode + " " + (v.Flat != null ? v.Flat.BlockName + " " + v.Flat.FlatNumber : "") + " " + v.VehicleNumber).ToLower())"
+                            data-status="@statusKey">
+
+                            <!-- Visitor -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@v.VisitorName</p>
+                                        <p class="mb-0 flex items-center gap-1 text-xs text-slate-400">
+                                            <i class="ri-phone-line"></i>@v.Phone
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Flat being visited -->
+                            <td>
+                                @if (v.Flat != null)
+                                {
+                                    <span class="ss-badge ss-badge-blue">
+                                        <i class="ri-building-line"></i>
+                                        @v.Flat.BlockName – @v.Flat.FlatNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">—</span>
+                                }
+                            </td>
+
+                            <!-- Gate pass code -->
+                            <td>
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-violet-700">
+                                    <i class="ri-key-2-line"></i>@v.GatePassCode
+                                </span>
+                            </td>
+
+                            <!-- Vehicle -->
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(v.VehicleNumber))
+                                {
+                                    <span class="inline-flex rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-white">
+                                        @v.VehicleNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">On foot</span>
+                                }
+                            </td>
+
+                            <!-- Validity window -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="flex items-center gap-1 text-xs text-slate-500">
+                                        <i class="ri-login-box-line text-slate-400"></i>
+                                        @v.ValidFrom.ToString("dd MMM, hh:mm tt")
+                                    </span>
+                                    <span class="flex items-center gap-1 text-xs @(isExpired ? "text-red-500 font-medium" : "text-slate-500")">
+                                        <i class="ri-logout-box-line @(isExpired ? "text-red-400" : "text-slate-400")"></i>
+                                        @v.ValidUntil.ToString("dd MMM, hh:mm tt")
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (v.IsUsed)
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Used
+                                    </span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="ss-badge ss-badge-red">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Expired
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Active
+                                    </span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> visitors
+            </p>
+            <p class="text-xs text-slate-400">@active active · @used used · @expired expired</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-visitors-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const statusVal = row.dataset.status || '';
+
+                const matchSearch = !q || searchText.includes(q);
+                const matchFilter = activeFilter === 'all' || statusVal === activeFilter;
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

@@ -1,0 +1,139 @@
+﻿@{
+    ViewData["Title"] = "Guard Dashboard";
+    Layout = "_GuardLayout";
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-7 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-blue-600">Security</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Guard Dashboard</h1>
+        <p class="mt-1 text-sm text-slate-500">Manage visitor entry and exit at the society gate.</p>
+    </div>
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">
+        <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping-g rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        Gate Operations Active
+    </div>
+</div>
+
+
+<!-- STAT CARDS -->
+<div class="mb-8 grid gap-4 sm:grid-cols-3">
+
+    <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <i class="ri-group-line text-lg"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-slate-900">@(ViewBag.TotalVisitors ?? 0)</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Total visitor records</p>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-3 rounded-2xl border @((int)(ViewBag.ActiveVisitors ?? 0) > 0 ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white") p-5 shadow-sm">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl @((int)(ViewBag.ActiveVisitors ?? 0) > 0 ? "bg-amber-100 text-amber-600" : "bg-emerald-50 text-emerald-600")">
+            <i class="ri-login-box-line text-lg"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold @((int)(ViewBag.ActiveVisitors ?? 0) > 0 ? "text-amber-700" : "text-slate-900")">@(ViewBag.ActiveVisitors ?? 0)</p>
+            <p class="mt-0.5 text-xs font-medium @((int)(ViewBag.ActiveVisitors ?? 0) > 0 ? "text-amber-600" : "text-slate-500")">Currently inside</p>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+            <i class="ri-calendar-check-line text-lg"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-slate-900">@(ViewBag.TodayEntries ?? 0)</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Today's entries</p>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- GATE OPERATION CARDS -->
+<h2 class="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-500">Gate Operations</h2>
+
+<div class="mb-8 grid gap-5 lg:grid-cols-2">
+
+    <!-- Verify Visitor — primary action -->
+    <a asp-controller="Guard" asp-action="VerifyVisitor"
+       class="group flex flex-col gap-5 rounded-2xl border border-blue-200 bg-blue-50 p-6 no-underline transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg">
+        <div class="flex items-start justify-between">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                <i class="ri-shield-check-line text-2xl"></i>
+            </div>
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-blue-600 shadow-sm transition group-hover:translate-x-1">
+                <i class="ri-arrow-right-line"></i>
+            </div>
+        </div>
+        <div>
+            <h3 class="mb-1 text-lg font-bold text-slate-900">Verify Visitor</h3>
+            <p class="mb-0 text-sm leading-6 text-slate-600">Check a visitor's gate pass and authorise entry into the society.</p>
+            <div class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700">
+                <i class="ri-search-eye-line"></i>Verify gate pass
+            </div>
+        </div>
+    </a>
+
+    <!-- Gate Logs -->
+    <a asp-controller="Guard" asp-action="GateLogs"
+       class="group flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 no-underline transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg">
+        <div class="flex items-start justify-between">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+                <i class="ri-file-list-3-line text-2xl"></i>
+            </div>
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 shadow-sm transition group-hover:translate-x-1">
+                <i class="ri-arrow-right-line"></i>
+            </div>
+        </div>
+        <div>
+            <h3 class="mb-1 text-lg font-bold text-slate-900">Gate Logs</h3>
+            <p class="mb-0 text-sm leading-6 text-slate-600">View entry records and mark visitors as exited when they leave.</p>
+            <div class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                <i class="ri-history-line"></i>View gate activity
+            </div>
+        </div>
+    </a>
+
+</div>
+
+
+<!-- SECURITY REMINDER -->
+<div class="flex items-start gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+        <i class="ri-information-line text-xl"></i>
+    </div>
+    <div class="flex-1">
+        <h3 class="mb-0 text-sm font-bold text-amber-900">Gate Security Reminder</h3>
+        <p class="mb-0 mt-1 text-sm leading-6 text-amber-700">
+            Always verify a visitor's gate pass before recording their entry. Do not allow entry without a valid, unused pass.
+        </p>
+    </div>
+    <a asp-controller="Guard" asp-action="VerifyVisitor"
+       class="ss-btn ss-btn-sm shrink-0 bg-amber-600 text-white hover:bg-amber-700 hidden sm:inline-flex">
+        <i class="ri-qr-scan-2-line"></i>Verify now
+    </a>
+</div>
+
+
+@section Scripts {
+    <style>
+        @@keyframes ping-g {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping-g {
+            animation: ping-g 1s cubic-bezier(0,0,.2,1) infinite;
+        }
+    </style>
+}

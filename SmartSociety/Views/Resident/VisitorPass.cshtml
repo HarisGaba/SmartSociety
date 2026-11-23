@@ -1,0 +1,202 @@
+@model SmartSociety.Models.Visitor
+
+@{
+    ViewData["Title"] = "Visitor Gate Pass";
+    Layout = "_ResidentLayout";
+
+    string qrDataUri = ViewBag.QrDataUri as string ?? "";
+    string initials = string.Join("", Model.VisitorName.Split(' ')
+        .Where(w => w.Length > 0).Take(2)
+        .Select(w => w[0].ToString().ToUpper()));
+}
+
+<div class="mx-auto max-w-lg">
+
+    <!-- Success banner -->
+    <div class="mb-6 flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-600 px-5 py-4 text-white shadow-sm">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+            <i class="ri-checkbox-circle-fill text-2xl"></i>
+        </div>
+        <div>
+            <p class="mb-0 font-bold text-white">Gate pass created!</p>
+            <p class="mb-0 mt-0.5 text-sm text-emerald-100">
+                Share this pass with your visitor. Guard will scan the QR code at the gate.
+            </p>
+        </div>
+    </div>
+
+
+    <!-- Pass card — printable -->
+    <div class="ss-card mb-5" id="pass-card">
+
+        <!-- Card header -->
+        <div class="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
+                    <i class="ri-building-4-line text-white text-lg"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-sm font-bold text-white">SmartSociety</p>
+                    <p class="mb-0 text-xs text-blue-200">Visitor Gate Pass</p>
+                </div>
+            </div>
+            <span class="rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white">
+                VALID PASS
+            </span>
+        </div>
+
+        <div class="p-6">
+            <div class="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+
+                <!-- QR Code -->
+                <div class="flex flex-col items-center gap-2 shrink-0">
+                    @if (!string.IsNullOrEmpty(qrDataUri))
+                    {
+                        <div class="rounded-2xl border-4 border-blue-600 p-2 bg-white shadow-sm">
+                            <img src="@qrDataUri" alt="Gate pass QR code"
+                                 class="h-36 w-36 rounded-lg" />
+                        </div>
+                        <p class="text-xs font-semibold text-slate-500">Scan at gate</p>
+                    }
+                    else
+                    {
+                        <div class="flex h-40 w-40 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50">
+                            <i class="ri-qr-code-line text-4xl text-slate-400"></i>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pass details -->
+                <div class="flex-1 space-y-3 w-full">
+
+                    <!-- Visitor name -->
+                    <div>
+                        <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Visitor</p>
+                        <div class="flex items-center gap-2">
+                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+                                @initials
+                            </div>
+                            <p class="font-bold text-slate-900">@Model.VisitorName</p>
+                        </div>
+                        <p class="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+                            <i class="ri-phone-line"></i>@Model.Phone
+                        </p>
+                    </div>
+
+                    <!-- Gate pass code -->
+                    <div>
+                        <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Gate Pass Code</p>
+                        <span class="inline-flex items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 font-mono text-sm font-bold tracking-widest text-violet-700">
+                            <i class="ri-key-2-line"></i>@Model.GatePassCode
+                        </span>
+                    </div>
+
+                    <!-- Validity -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Valid From</p>
+                            <p class="text-xs font-medium text-slate-700">@Model.ValidFrom.ToString("dd MMM yyyy")</p>
+                            <p class="text-xs text-slate-400">@Model.ValidFrom.ToString("hh:mm tt")</p>
+                        </div>
+                        <div>
+                            <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Valid Until</p>
+                            <p class="text-xs font-medium text-slate-700">@Model.ValidUntil.ToString("dd MMM yyyy")</p>
+                            <p class="text-xs text-slate-400">@Model.ValidUntil.ToString("hh:mm tt")</p>
+                        </div>
+                    </div>
+
+                    <!-- Vehicle -->
+                    @if (!string.IsNullOrWhiteSpace(Model.VehicleNumber))
+                    {
+                        <div>
+                            <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Vehicle</p>
+                            <span class="inline-flex rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-white">
+                                @Model.VehicleNumber
+                            </span>
+                        </div>
+                    }
+
+                    <!-- Flat -->
+                    @if (Model.Flat != null)
+                    {
+                        <div>
+                            <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Visiting</p>
+                            <span class="ss-badge ss-badge-blue">
+                                <i class="ri-building-line"></i>
+                                Block @Model.Flat.BlockName – Flat @Model.Flat.FlatNumber
+                            </span>
+                        </div>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Card footer -->
+        <div class="border-t border-slate-100 bg-slate-50 px-6 py-3 text-center">
+            <p class="mb-0 text-xs text-slate-400">
+                This pass is valid for single use only · SmartSociety Security System
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- Action buttons -->
+    <div class="space-y-3">
+
+        <button onclick="window.print()"
+                class="ss-btn w-full justify-center bg-blue-600 text-white hover:bg-blue-700">
+            <i class="ri-printer-line text-lg"></i>Print / Save as PDF
+        </button>
+
+        <button onclick="sharePass()"
+                class="ss-btn ss-btn-ghost w-full justify-center">
+            <i class="ri-share-line"></i>Share pass details
+        </button>
+
+        <a asp-controller="Resident" asp-action="Visitors"
+           class="ss-btn ss-btn-ghost w-full justify-center">
+            <i class="ri-arrow-left-line"></i>Back to my visitors
+        </a>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+    <script>
+        function sharePass() {
+            const text = `SmartSociety Gate Pass\n` +
+                `Visitor: @Model.VisitorName\n` +
+                `Phone: @Model.Phone\n` +
+                `Pass Code: @Model.GatePassCode\n` +
+                `Valid: @Model.ValidFrom.ToString("dd MMM hh:mm tt") – @Model.ValidUntil.ToString("dd MMM hh:mm tt")\n` +
+                `@(!string.IsNullOrWhiteSpace(Model.VehicleNumber) ? $"Vehicle: {Model.VehicleNumber}" : "")`;
+
+            if (navigator.share) {
+                navigator.share({ title: 'SmartSociety Gate Pass', text });
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const btn = event.target.closest('button');
+                    const orig = btn.innerHTML;
+                    btn.innerHTML = '<i class="ri-check-line text-emerald-500"></i> Copied to clipboard!';
+                    setTimeout(() => btn.innerHTML = orig, 2000);
+                });
+            }
+        }
+    </script>
+
+    <style>
+        @@media print {
+            header, footer, nav, .ss-btn, #pass-card ~ * { display: none !important; }
+            body { background: white !important; }
+            #pass-card {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+}

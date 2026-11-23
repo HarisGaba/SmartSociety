@@ -1,0 +1,365 @@
+﻿@model List<SmartSociety.Models.EmergencyContact>
+
+@{
+    ViewData["Title"] = "Emergency Contacts";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int active = Model.Count(c => c.IsActive);
+    int inactive = total - active;
+}
+
+@{
+    // Map contact name keywords to icon + color
+    (string icon, string bg, string text) ContactStyle(string name) => name?.ToLower() switch
+    {
+        var n when n?.Contains("police") == true => ("ri-police-car-line", "bg-blue-50", "text-blue-600"),
+        var n when n?.Contains("fire") == true => ("ri-fire-line", "bg-red-50", "text-red-600"),
+        var n when n?.Contains("ambul") == true => ("ri-heart-pulse-line", "bg-pink-50", "text-pink-600"),
+        var n when n?.Contains("hospital") == true => ("ri-hospital-line", "bg-pink-50", "text-pink-600"),
+        var n when n?.Contains("gas") == true => ("ri-gas-station-line", "bg-orange-50", "text-orange-600"),
+        var n when n?.Contains("electric") == true => ("ri-flashlight-line", "bg-yellow-50", "text-yellow-600"),
+        var n when n?.Contains("water") == true => ("ri-drop-line", "bg-cyan-50", "text-cyan-600"),
+        var n when n?.Contains("security") == true => ("ri-shield-user-line", "bg-indigo-50", "text-indigo-600"),
+        var n when n?.Contains("guard") == true => ("ri-shield-user-line", "bg-indigo-50", "text-indigo-600"),
+        var n when n?.Contains("rescue") == true => ("ri-lifebuoy-line", "bg-orange-50", "text-orange-600"),
+        _ => ("ri-alarm-warning-line", "bg-red-50", "text-red-600")
+    };
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Emergency Contacts</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total contact@(total != 1 ? "s" : "") · @active active
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateEmergencyContact" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Add contact
+    </a>
+</div>
+
+
+<!-- ALERT BANNER if no active contacts -->
+@if (active == 0 && total > 0)
+{
+    <div class="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+        <span><strong>No active contacts.</strong> Residents cannot see any emergency numbers. Activate at least one contact.</span>
+    </div>
+}
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
+            <i class="ri-contacts-book-2-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        <span class="text-sm font-bold text-emerald-700">@active</span>
+        <span class="text-xs text-emerald-600">Active</span>
+    </div>
+
+    @if (inactive > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+            <span class="text-sm font-bold text-slate-700">@inactive</span>
+            <span class="text-xs text-slate-500">Inactive</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-red-50 text-red-500">
+                <i class="ri-phone-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No emergency contacts</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Add emergency numbers so residents know who to call.</p>
+            <a asp-controller="Admin" asp-action="CreateEmergencyContact" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Add first contact
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search name, number…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('active')" id="f-active" class="ss-filter-btn">Active</button>
+            <button onclick="setFilter('inactive')" id="f-inactive" class="ss-filter-btn">Inactive</button>
+        </div>
+
+    </div>
+
+
+    <!-- CONTACTS CARD GRID -->
+    <div id="ss-contacts-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @foreach (var c in Model)
+        {
+            var (icon, bg, textColor) = ContactStyle(c.Name);
+            string statusKey = c.IsActive ? "active" : "inactive";
+
+            <div class="contact-card ss-card @(!c.IsActive ? "opacity-60" : "")"
+                 data-search="@((c.Name + " " + c.PhoneNumber + " " + c.Description).ToLower())"
+                 data-status="@statusKey">
+
+                <div class="p-5">
+
+                    <!-- Icon + name row -->
+                    <div class="mb-4 flex items-start gap-3">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl @bg @textColor text-xl">
+                            <i class="@icon"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="mb-0 font-bold text-slate-900 leading-tight">@c.Name</h3>
+                            <p class="mb-0 mt-0.5 text-xs text-slate-400">#@c.EmergencyContactId</p>
+                        </div>
+                        @if (c.IsActive)
+                        {
+                            <span class="ss-badge ss-badge-green shrink-0">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Active
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="ss-badge ss-badge-slate shrink-0">Inactive</span>
+                        }
+                    </div>
+
+                    <!-- Phone number — big, tappable -->
+                    <div class="mb-4 flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3">
+                        <i class="ri-phone-fill text-emerald-500"></i>
+                        <span class="flex-1 font-mono text-base font-bold tracking-wide text-slate-900">
+                            @c.PhoneNumber
+                        </span>
+                        <button type="button"
+                                onclick="copyPhone('@c.PhoneNumber', this)"
+                                class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                                title="Copy number">
+                            <i class="ri-file-copy-line text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Description -->
+                    @if (!string.IsNullOrWhiteSpace(c.Description))
+                    {
+                        <p class="mb-4 text-sm leading-6 text-slate-500">@c.Description</p>
+                    }
+                    else
+                    {
+                        <p class="mb-4 text-xs italic text-slate-400">No description.</p>
+                    }
+
+                </div>
+
+                <!-- Card footer actions -->
+                <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-3">
+
+                    <div class="flex items-center gap-2">
+
+                        <a asp-controller="Admin" asp-action="EditEmergencyContact"
+                           asp-route-id="@c.EmergencyContactId"
+                           class="ss-btn ss-btn-ghost ss-btn-sm">
+                            <i class="ri-edit-line"></i>Edit
+                        </a>
+
+                        <form asp-controller="Admin" asp-action="ToggleEmergencyContact"
+                              asp-route-id="@c.EmergencyContactId" method="post" class="inline">
+                            @Html.AntiForgeryToken()
+                            @if (c.IsActive)
+                            {
+                                <button type="submit"
+                                        class="ss-btn ss-btn-sm border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100">
+                                    <i class="ri-pause-circle-line"></i>Deactivate
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit"
+                                        class="ss-btn ss-btn-sm border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                                    <i class="ri-checkbox-circle-line"></i>Activate
+                                </button>
+                            }
+                        </form>
+
+                    </div>
+
+                    <button type="button"
+                            onclick="openDeleteModal(@c.EmergencyContactId, '@c.Name.Replace("'", "\\'")')"
+                            class="ss-btn ss-btn-sm border border-red-200 bg-red-50 text-red-600 hover:bg-red-100">
+                        <i class="ri-delete-bin-line"></i>
+                    </button>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- No results state -->
+    <div id="ss-no-results" class="hidden ss-card mt-4">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-400"><i class="ri-search-line"></i></div>
+            <h3 class="text-base font-semibold text-slate-700">No contacts match your search</h3>
+        </div>
+    </div>
+}
+
+
+<!-- DELETE MODAL -->
+<div id="ss-delete-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+     onclick="if(event.target===this) closeDeleteModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl">
+        <div class="p-6">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <i class="ri-delete-bin-line text-xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Delete contact?</h3>
+            <p class="mt-1 text-sm text-slate-500" id="ss-modal-desc">This cannot be undone.</p>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+            <button type="button" onclick="closeDeleteModal()" class="ss-btn ss-btn-ghost">Cancel</button>
+            <form id="ss-delete-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ss-btn ss-btn-danger">
+                    <i class="ri-delete-bin-line"></i>Delete
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- COPY TOAST -->
+<div id="ss-copy-toast"
+     class="pointer-events-none fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700 shadow-lg">
+    <i class="ri-check-line text-emerald-500"></i>
+    <span>Number copied!</span>
+</div>
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterCards();
+        }
+
+        function filterTable() { filterCards(); }
+
+        function filterCards() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const cards = document.querySelectorAll('.contact-card');
+            let visible = 0;
+            cards.forEach(card => {
+                const matchSearch = !q || (card.dataset.search || '').includes(q);
+                const matchFilter = activeFilter === 'all' || card.dataset.status === activeFilter;
+                const show = matchSearch && matchFilter;
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const noResults = document.getElementById('ss-no-results');
+            if (noResults) noResults.classList.toggle('hidden', visible > 0);
+        }
+
+        function openDeleteModal(id, name) {
+            document.getElementById('ss-delete-form').action = '/Admin/DeleteEmergencyContact/' + id;
+            document.getElementById('ss-modal-desc').textContent = 'Delete "' + name + '"? This cannot be undone.';
+            document.getElementById('ss-delete-modal').classList.replace('hidden', 'flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('ss-delete-modal').classList.replace('flex', 'hidden');
+            document.body.style.overflow = '';
+        }
+
+        function copyPhone(number, btn) {
+            navigator.clipboard.writeText(number).then(() => {
+                const icon = btn.querySelector('i');
+                icon.className = 'ri-check-line text-sm text-emerald-500';
+                setTimeout(() => { icon.className = 'ri-file-copy-line text-sm'; }, 1500);
+
+                const toast = document.getElementById('ss-copy-toast');
+                toast.classList.replace('hidden', 'flex');
+                setTimeout(() => toast.classList.replace('flex', 'hidden'), 2000);
+            });
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDeleteModal(); });
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+        @@keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping {
+            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+    </style>
+}

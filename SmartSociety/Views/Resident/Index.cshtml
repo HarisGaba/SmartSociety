@@ -1,0 +1,342 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_ResidentLayout";
+
+    var emergencyAlerts = ViewBag.EmergencyAlerts as List<SmartSociety.Models.EmergencyAlert>;
+    int unpaidBills = ViewBag.UnpaidBills ?? 0;
+    int openComplaints = ViewBag.OpenComplaints ?? 0;
+    int activeVisitors = ViewBag.ActiveVisitors ?? 0;
+    int myVehicles = ViewBag.VehicleCount ?? 0;
+    int myBookings = ViewBag.BookingCount ?? 0;
+    bool hasFlat = ViewBag.HasFlat ?? false;
+    string flatLabel = ViewBag.FlatLabel ?? "Not assigned";
+}
+
+
+<!-- ============================================================
+     EMERGENCY ALERT BANNERS
+     ============================================================ -->
+@if (emergencyAlerts != null && emergencyAlerts.Any())
+{
+    <div class="mb-6 space-y-3">
+        @foreach (var alert in emergencyAlerts)
+        {
+            <div class="flex items-start gap-4 rounded-2xl border border-red-300 bg-red-600 px-5 py-4 text-white shadow-lg">
+                <span class="relative flex h-3 w-3 mt-1 shrink-0">
+                    <span class="absolute inline-flex h-full w-full animate-ping-red rounded-full bg-white opacity-60"></span>
+                    <span class="relative inline-flex h-3 w-3 rounded-full bg-white"></span>
+                </span>
+                <div class="flex-1">
+                    <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                        <p class="mb-0 font-bold text-white">@alert.Title</p>
+                        <span class="self-start rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold text-white">
+                            Emergency Alert
+                        </span>
+                    </div>
+                    <p class="mb-0 mt-1 text-sm leading-6 text-red-100">@alert.Message</p>
+                    <p class="mb-0 mt-2 flex items-center gap-1.5 text-xs text-red-200">
+                        <i class="ri-time-line"></i>@alert.CreatedAt.ToString("dd MMM yyyy · hh:mm tt")
+                    </p>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+
+<!-- ============================================================
+     WELCOME BANNER
+     ============================================================ -->
+<div class="mb-7 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-blue-600">Resident Portal</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Welcome back, @(ViewBag.FirstName ?? "Resident")
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+            @if (hasFlat)
+            {
+                <span><i class="ri-building-line mr-1"></i>@flatLabel</span>
+            }
+            else
+            {
+                <span class="text-amber-600"><i class="ri-error-warning-line mr-1"></i>No flat assigned yet</span>
+            }
+        </p>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-slate-400">
+        <i class="ri-time-line"></i>
+        <span id="ss-clock"></span>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     STAT PILLS ROW
+     ============================================================ -->
+<div class="mb-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
+
+    <!-- Unpaid bills -->
+    <a asp-controller="Resident" asp-action="MaintenanceBills"
+       class="group flex flex-col gap-3 rounded-2xl border bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md
+        @(unpaidBills > 0 ? "border-red-200 hover:border-red-300" : "border-slate-200 hover:border-blue-200")">
+        <div class="flex items-center justify-between">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl @(unpaidBills > 0 ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600")">
+                <i class="ri-bill-line text-lg"></i>
+            </div>
+            @if (unpaidBills > 0)
+            {
+                <span class="ss-badge ss-badge-red">@unpaidBills unpaid</span>
+            }
+            else
+            {
+                <span class="ss-badge ss-badge-green">All paid</span>
+            }
+        </div>
+        <div>
+            <p class="text-2xl font-bold @(unpaidBills > 0 ? "text-red-700" : "text-slate-900")">@unpaidBills</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Unpaid bills</p>
+        </div>
+    </a>
+
+    <!-- Open complaints -->
+    <a asp-controller="Resident" asp-action="Complaints"
+       class="group flex flex-col gap-3 rounded-2xl border bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md
+        @(openComplaints > 0 ? "border-amber-200 hover:border-amber-300" : "border-slate-200 hover:border-blue-200")">
+        <div class="flex items-center justify-between">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl @(openComplaints > 0 ? "bg-amber-50 text-amber-600" : "bg-slate-50 text-slate-400")">
+                <i class="ri-customer-service-2-line text-lg"></i>
+            </div>
+            @if (openComplaints > 0)
+            {
+                <span class="ss-badge ss-badge-amber">@openComplaints open</span>
+            }
+        </div>
+        <div>
+            <p class="text-2xl font-bold @(openComplaints > 0 ? "text-amber-700" : "text-slate-900")">@openComplaints</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Open complaints</p>
+        </div>
+    </a>
+
+    <!-- Active visitors -->
+    <a asp-controller="Resident" asp-action="Visitors"
+       class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+        <div class="flex items-center justify-between">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                <i class="ri-user-received-line text-lg"></i>
+            </div>
+            <span class="text-xs font-medium text-slate-400 transition group-hover:text-blue-500">
+                View <i class="ri-arrow-right-line"></i>
+            </span>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-slate-900">@activeVisitors</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Active passes</p>
+        </div>
+    </a>
+
+    <!-- My bookings -->
+    <a asp-controller="Resident" asp-action="MyBookings"
+       class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+        <div class="flex items-center justify-between">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                <i class="ri-calendar-check-line text-lg"></i>
+            </div>
+            <span class="text-xs font-medium text-slate-400 transition group-hover:text-blue-500">
+                View <i class="ri-arrow-right-line"></i>
+            </span>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-slate-900">@myBookings</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">My bookings</p>
+        </div>
+    </a>
+
+</div>
+
+
+<!-- ============================================================
+     QUICK ACTIONS
+     ============================================================ -->
+<div class="mb-8">
+    <h2 class="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-500">Quick actions</h2>
+    <div class="flex flex-wrap gap-2">
+        <a asp-controller="Resident" asp-action="RegisterVisitor" class="ss-btn ss-btn-primary">
+            <i class="ri-user-add-line"></i>Register visitor
+        </a>
+        <a asp-controller="Resident" asp-action="CreateComplaint" class="ss-btn ss-btn-secondary">
+            <i class="ri-customer-service-2-line"></i>File complaint
+        </a>
+        <a asp-controller="Resident" asp-action="Amenities" class="ss-btn ss-btn-secondary">
+            <i class="ri-calendar-add-line"></i>Book amenity
+        </a>
+        <a asp-controller="Resident" asp-action="AddVehicle" class="ss-btn ss-btn-secondary">
+            <i class="ri-car-line"></i>Add vehicle
+        </a>
+        <a asp-controller="Resident" asp-action="EmergencyContacts"
+           class="ss-btn ss-btn-secondary border-red-200 text-red-600 hover:bg-red-50">
+            <i class="ri-phone-line"></i>Emergency contacts
+        </a>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     MODULE GRID
+     ============================================================ -->
+<div class="mb-2">
+    <h2 class="mb-4 text-sm font-semibold uppercase tracking-widest text-slate-500">All services</h2>
+</div>
+
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+
+    <a asp-controller="Resident" asp-action="MyFlat"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <i class="ri-home-4-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">My Flat</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">View flat details and residence info.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="MaintenanceBills"
+       class="group flex items-start gap-4 rounded-2xl border bg-white p-5 no-underline shadow-sm transition hover:shadow-md
+        @(unpaidBills > 0 ? "border-red-200 hover:border-red-300" : "border-slate-200 hover:border-blue-200")">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl @(unpaidBills > 0 ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600")">
+            <i class="ri-bill-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Maintenance Bills</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">
+                @(unpaidBills > 0 ? $"{unpaidBills} unpaid bill{(unpaidBills > 1 ? "s" : "")} need attention." : "All bills paid.")
+            </p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Vehicles"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
+            <i class="ri-car-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">My Vehicles</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">@myVehicles registered vehicle@(myVehicles != 1 ? "s" : "").</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Complaints"
+       class="group flex items-start gap-4 rounded-2xl border bg-white p-5 no-underline shadow-sm transition hover:shadow-md
+        @(openComplaints > 0 ? "border-amber-200 hover:border-amber-300" : "border-slate-200 hover:border-blue-200")">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <i class="ri-customer-service-2-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Complaints</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">Submit and track complaint status.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Visitors"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+            <i class="ri-user-received-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Visitors</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">Register visitors and manage gate passes.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Amenities"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <i class="ri-community-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Amenities</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">Explore and book society facilities.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="MyBookings"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+            <i class="ri-calendar-check-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">My Bookings</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">View and manage amenity reservations.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Notices"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+            <i class="ri-megaphone-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Notices</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">Read community announcements.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <a asp-controller="Resident" asp-action="Polls"
+       class="group flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-blue-200 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fuchsia-50 text-fuchsia-600">
+            <i class="ri-bar-chart-box-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-slate-900 transition group-hover:text-blue-600">Polls</p>
+            <p class="mt-0.5 text-xs leading-5 text-slate-500">Vote on active society polls.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-400"></i>
+    </a>
+
+    <!-- Emergency — red accent -->
+    <a asp-controller="Resident" asp-action="EmergencyContacts"
+       class="group flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 no-underline shadow-sm transition hover:border-red-300 hover:shadow-md">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+            <i class="ri-phone-line text-xl"></i>
+        </div>
+        <div class="min-w-0">
+            <p class="font-semibold text-red-800 transition group-hover:text-red-700">Emergency Contacts</p>
+            <p class="mt-0.5 text-xs leading-5 text-red-600/70">Police, fire, ambulance and more.</p>
+        </div>
+        <i class="ri-arrow-right-line ml-auto shrink-0 text-red-300 transition group-hover:translate-x-0.5 group-hover:text-red-500"></i>
+    </a>
+
+</div>
+
+
+@section Scripts {
+    <script>
+        function updateClock() {
+            const el = document.getElementById("ss-clock");
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleDateString("en-PK", {
+                weekday: "long", day: "numeric", month: "long"
+            }) + "  ·  " + now.toLocaleTimeString("en-PK", {
+                hour: "2-digit", minute: "2-digit"
+            });
+        }
+        updateClock();
+        setInterval(updateClock, 30000);
+    </script>
+    <style>
+        @@keyframes ping-red {
+            75%, 100% { transform: scale(2); opacity: 0; }
+        }
+        .animate-ping-red { animation: ping-red 1s cubic-bezier(0, 0, 0.2, 1) infinite; }
+    </style>
+}

@@ -1,0 +1,299 @@
+﻿@{
+    ViewData["Title"] = "Staff Management";
+    Layout = "_AdminLayout";
+
+    var guards = ViewBag.Guards as IList<SmartSociety.Models.ApplicationUser> ?? new List<SmartSociety.Models.ApplicationUser>();
+    var maintenanceStaff = ViewBag.MaintenanceStaff as IList<SmartSociety.Models.ApplicationUser> ?? new List<SmartSociety.Models.ApplicationUser>();
+
+    int guardCount = guards.Count;
+    int maintenanceCount = maintenanceStaff.Count;
+    int totalStaff = guardCount + maintenanceCount;
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Staff Management</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @totalStaff staff member@(totalStaff != 1 ? "s" : "") · @guardCount guard@(guardCount != 1 ? "s" : "") · @maintenanceCount maintenance
+        </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a asp-controller="Admin" asp-action="CreateGuard" class="ss-btn ss-btn-secondary">
+            <i class="ri-shield-user-line"></i>Add guard
+        </a>
+        <a asp-controller="Admin" asp-action="CreateMaintenanceStaff" class="ss-btn ss-btn-primary">
+            <i class="ri-user-settings-line"></i>Add staff
+        </a>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i class="ri-team-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@totalStaff</span>
+        <span class="text-xs text-slate-500">Total staff</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <i class="ri-shield-user-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@guardCount</span>
+        <span class="text-xs text-slate-500">Guards</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i class="ri-tools-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@maintenanceCount</span>
+        <span class="text-xs text-slate-500">Maintenance</span>
+    </div>
+
+</div>
+
+
+@if (totalStaff == 0)
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-indigo-50 text-indigo-500">
+                <i class="ri-user-search-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No staff registered</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Add your first guard or maintenance staff member.</p>
+            <div class="mt-5 flex gap-3">
+                <a asp-controller="Admin" asp-action="CreateGuard" class="ss-btn ss-btn-secondary">
+                    <i class="ri-shield-user-line"></i>Add guard
+                </a>
+                <a asp-controller="Admin" asp-action="CreateMaintenanceStaff" class="ss-btn ss-btn-primary">
+                    <i class="ri-user-settings-line"></i>Add staff
+                </a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search name, email, phone…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Role:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('guard')" id="f-guard" class="ss-filter-btn">Guards</button>
+            <button onclick="setFilter('maintenance')" id="f-maintenance" class="ss-filter-btn">Maintenance</button>
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-staff-table">
+
+                <thead>
+                    <tr>
+                        <th>Staff member</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var s in guards)
+                    {
+                        string initials = string.Join("", s.FullName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "G";
+
+                        <tr data-search="@((s.FullName + " " + s.Email + " " + s.PhoneNumber).ToLower())"
+                            data-role="guard">
+
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@s.FullName</p>
+                                        <p class="mb-0 text-xs text-slate-400">Security staff</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="flex items-center gap-1.5 text-sm text-slate-600">
+                                    <i class="ri-mail-line text-slate-400"></i>
+                                    @(s.Email ?? "Not provided")
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="flex items-center gap-1.5 text-sm text-slate-600">
+                                    <i class="ri-phone-line text-slate-400"></i>
+                                    @(s.PhoneNumber ?? "Not provided")
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="ss-badge ss-badge-blue">
+                                    <i class="ri-shield-user-line"></i>Guard
+                                </span>
+                            </td>
+
+                        </tr>
+                    }
+
+                    @foreach (var s in maintenanceStaff)
+                    {
+                        string initials = string.Join("", s.FullName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "M";
+
+                        <tr data-search="@((s.FullName + " " + s.Email + " " + s.PhoneNumber).ToLower())"
+                            data-role="maintenance">
+
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@s.FullName</p>
+                                        <p class="mb-0 text-xs text-slate-400">Maintenance staff</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="flex items-center gap-1.5 text-sm text-slate-600">
+                                    <i class="ri-mail-line text-slate-400"></i>
+                                    @(s.Email ?? "Not provided")
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="flex items-center gap-1.5 text-sm text-slate-600">
+                                    <i class="ri-phone-line text-slate-400"></i>
+                                    @(s.PhoneNumber ?? "Not provided")
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="ss-badge ss-badge-green">
+                                    <i class="ri-tools-line"></i>Maintenance
+                                </span>
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@totalStaff</span>
+                of <span class="font-semibold text-slate-700">@totalStaff</span> staff
+            </p>
+            <p class="text-xs text-slate-400">@guardCount guards · @maintenanceCount maintenance</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-staff-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const role = row.dataset.role || '';
+
+                const matchSearch = !q || searchText.includes(q);
+                const matchFilter = activeFilter === 'all' || role === activeFilter;
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

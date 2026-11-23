@@ -1,0 +1,111 @@
+﻿@{
+    ViewData["Title"] = "Sign In";
+    Layout = "_AuthLayout";
+}
+
+<div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2">
+
+    <!-- Left: pitch (desktop only) -->
+    <div class="hidden text-white lg:block">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold backdrop-blur">
+            <i class="ri-shield-check-line text-emerald-300"></i>Secure community portal
+        </span>
+
+        <h1 class="mt-6 text-5xl font-bold leading-tight tracking-tight">
+            Welcome back to
+            <span class="bg-gradient-to-r from-sky-300 to-cyan-300 bg-clip-text text-transparent">your community.</span>
+        </h1>
+
+        <p class="mt-5 max-w-lg text-lg leading-8 text-slate-300">
+            Pay bills, create visitor passes, book amenities and stay informed &mdash; all from one place.
+        </p>
+
+        <ul class="mt-9 space-y-4">
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-sky-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-qr-code-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">QR visitor gate passes</strong>Guests walk in without the wait.</span>
+            </li>
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-emerald-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-bill-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">Bills &amp; PDF receipts</strong>See what is due and download it instantly.</span>
+            </li>
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-amber-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-notification-3-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">Instant notifications</strong>Complaints, notices and emergency alerts.</span>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Right: form card -->
+    <div class="mx-auto w-full max-w-md">
+        <div class="rounded-3xl bg-white/95 p-8 shadow-2xl ring-1 ring-white/40 backdrop-blur-xl sm:p-10">
+
+            <div class="mb-7 text-center">
+                <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+                    <i class="ri-lock-2-line text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Sign in</h2>
+                <p class="mt-1 text-sm text-slate-500">Use the account created for your society</p>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+                    <span>@ViewBag.Error</span>
+                </div>
+            }
+
+            <form asp-action="Login" method="post" class="space-y-5">
+
+                @Html.AntiForgeryToken()
+
+                <div>
+                    <label for="email" class="auth-label">Email address</label>
+                    <div class="auth-field">
+                        <i class="ri-mail-line lead"></i>
+                        <input type="email" id="email" name="email" placeholder="you@example.com"
+                               autocomplete="email" required class="auth-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password-input" class="auth-label">Password</label>
+                    <div class="auth-field">
+                        <i class="ri-lock-line lead"></i>
+                        <input type="password" id="password-input" name="password" placeholder="Enter your password"
+                               autocomplete="current-password" required class="auth-input has-toggle" />
+                        <button type="button" class="auth-toggle" onclick="togglePassword()" aria-label="Show or hide password">
+                            <i class="ri-eye-off-line" id="toggle-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="auth-btn">
+                    <i class="ri-login-box-line text-lg"></i>Sign in
+                </button>
+
+            </form>
+
+            <p class="mb-0 mt-7 text-center text-sm text-slate-500">
+                Don't have an account?
+                <a asp-controller="Account" asp-action="Register"
+                   class="font-semibold text-blue-600 no-underline hover:text-blue-700">Create one</a>
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+    function togglePassword() {
+        const input = document.getElementById('password-input');
+        const icon  = document.getElementById('toggle-icon');
+        const show  = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.className = show ? 'ri-eye-line' : 'ri-eye-off-line';
+    }
+</script>
+}

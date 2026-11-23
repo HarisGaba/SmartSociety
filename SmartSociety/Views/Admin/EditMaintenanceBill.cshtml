@@ -1,0 +1,181 @@
+﻿@model SmartSociety.Models.MaintenanceBill
+
+@{
+    ViewData["Title"] = "Edit Maintenance Bill";
+    Layout = "_AdminLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6">
+        <h1 class="text-xl font-bold text-slate-900">Edit Maintenance Bill</h1>
+        <p class="mt-0.5 text-sm text-slate-500">Update charges, due date and payment status.</p>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <!-- Bill hero -->
+    <div class="mb-5 grid gap-3 sm:grid-cols-2">
+        <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <i class="ri-building-line"></i>
+            </div>
+            <div>
+                <p class="mb-0 text-xs font-semibold uppercase tracking-wider text-slate-400">Flat</p>
+                <p class="mb-0 font-bold text-slate-900">@Model.Flat?.BlockName – @Model.Flat?.FlatNumber</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <i class="ri-file-list-3-line"></i>
+            </div>
+            <div>
+                <p class="mb-0 text-xs font-semibold uppercase tracking-wider text-slate-400">Bill ID</p>
+                <p class="mb-0 font-bold text-slate-900">#@Model.BillId</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <i class="ri-bill-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Bill Information</h2>
+                    <p class="mb-0 text-xs text-slate-500">Modify charges and payment status</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="EditMaintenanceBill" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="billId" value="@Model.BillId" />
+
+            <div class="space-y-5">
+
+                <!-- Flat (readonly) -->
+                <div>
+                    <label class="ss-label">Flat</label>
+                    <div class="relative">
+                        <i class="ri-building-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" value="Block @Model.Flat?.BlockName – @Model.Flat?.FlatNumber"
+                               readonly class="ss-input pl-10 cursor-not-allowed bg-slate-50 text-slate-500" />
+                    </div>
+                </div>
+
+                <!-- Due Date -->
+                <div>
+                    <label class="ss-label">Due Date</label>
+                    <div class="relative">
+                        <i class="ri-calendar-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="date" name="dueDate"
+                               value="@Model.DueDate.ToString("yyyy-MM-dd")"
+                               required class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <!-- Charges -->
+                <div>
+                    <label class="ss-label">Outstanding Charges</label>
+                    <p class="mb-3 text-xs text-slate-400">Update the remaining amount for each charge category.</p>
+                    <div class="grid gap-4 sm:grid-cols-3">
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-slate-500">
+                                <i class="ri-drop-line text-blue-400"></i> Water
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rs.</span>
+                                <input type="number" name="waterCharges" id="water"
+                                       value="@Model.WaterCharges" step="0.01" min="0"
+                                       oninput="calcTotal()" class="ss-input pl-9 font-mono" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-slate-500">
+                                <i class="ri-shield-line text-slate-400"></i> Security
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rs.</span>
+                                <input type="number" name="securityCharges" id="security"
+                                       value="@Model.SecurityCharges" step="0.01" min="0"
+                                       oninput="calcTotal()" class="ss-input pl-9 font-mono" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-slate-500">
+                                <i class="ri-tools-line text-amber-400"></i> Repair
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rs.</span>
+                                <input type="number" name="repairCharges" id="repair"
+                                       value="@Model.RepairCharges" step="0.01" min="0"
+                                       oninput="calcTotal()" class="ss-input pl-9 font-mono" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Live Total -->
+                <div class="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                    <div>
+                        <p class="mb-0 text-sm font-bold text-emerald-800">Total Amount Due</p>
+                        <p class="mb-0 mt-0.5 text-xs text-emerald-600">Auto-calculated from charges above</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-semibold text-emerald-600">Rs.</span>
+                        <span id="totalAmount" class="ml-1 text-2xl font-bold text-emerald-800">0.00</span>
+                    </div>
+                </div>
+
+                <!-- Payment Status -->
+                <div>
+                    <label class="ss-label">Payment Status</label>
+                    <select name="paymentStatus" required class="ss-select">
+                        <option value="Pending" selected="@(Model.PaymentStatus == "Pending" ? "selected" : null)">Pending</option>
+                        <option value="Partially Paid" selected="@(Model.PaymentStatus == "Partially Paid" ? "selected" : null)">Partially Paid</option>
+                        <option value="Paid" selected="@(Model.PaymentStatus == "Paid" ? "selected" : null)">Paid</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-save-line"></i>Save changes
+                </button>
+                <a asp-controller="Admin" asp-action="MaintenanceBills" class="ss-btn ss-btn-ghost">
+                    <i class="ri-arrow-left-line"></i>Cancel
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function calcTotal() {
+            const w = parseFloat(document.getElementById('water').value) || 0;
+            const s = parseFloat(document.getElementById('security').value) || 0;
+            const r = parseFloat(document.getElementById('repair').value) || 0;
+            document.getElementById('totalAmount').textContent = (w + s + r).toFixed(2);
+        }
+        calcTotal();
+    </script>
+}

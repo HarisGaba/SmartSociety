@@ -1,0 +1,163 @@
+﻿@model SmartSociety.Models.ApplicationUser
+
+@{
+    ViewData["Title"] = "Edit Profile";
+    Layout = "_ResidentLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Edit Profile</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Update your personal information.</p>
+        </div>
+        <a asp-controller="Resident" asp-action="Profile" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to profile
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            <i class="ri-check-circle-line mt-0.5 shrink-0 text-lg text-emerald-500"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="ri-edit-box-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Personal Information</h2>
+                    <p class="mb-0 text-xs text-slate-500">Update your details below</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Resident" asp-action="EditProfile" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <!-- Full Name -->
+                <div>
+                    <label class="ss-label">Full Name</label>
+                    <div class="relative">
+                        <i class="ri-user-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" name="fullName" value="@Model.FullName"
+                               required class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <!-- Email (readonly) -->
+                <div>
+                    <label class="ss-label">Email Address</label>
+                    <div class="relative">
+                        <i class="ri-mail-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="email" value="@Model.Email" readonly
+                               class="ss-input pl-10 cursor-not-allowed bg-slate-50 text-slate-400" />
+                    </div>
+                    <p class="mt-1.5 text-xs text-slate-400">Email cannot be changed. Contact administration if needed.</p>
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="ss-label">Phone Number</label>
+                    <div class="relative">
+                        <i class="ri-phone-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="tel" name="phoneNumber" value="@Model.PhoneNumber"
+                               placeholder="+92 300 000 0000" required
+                               class="ss-input pl-10" />
+                    </div>
+                </div>
+
+                <!-- Password section -->
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                    <p class="mb-3 text-sm font-semibold text-slate-700">
+                        <i class="ri-lock-line mr-1.5 text-slate-400"></i>Change Password
+                    </p>
+                    <p class="mb-4 text-xs text-slate-500">Leave blank to keep your current password.</p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="ss-label">Current Password</label>
+                            <div class="relative">
+                                <i class="ri-key-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="password" name="currentPassword" id="pw0"
+                                       placeholder="Only needed when changing password"
+                                       autocomplete="current-password"
+                                       class="ss-input pl-10" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ss-label">New Password</label>
+                            <div class="relative">
+                                <i class="ri-lock-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="password" name="newPassword" id="pw1"
+                                       placeholder="Enter new password"
+                                       autocomplete="new-password"
+                                       class="ss-input pl-10 pr-10" />
+                                <button type="button" onclick="togglePw('pw1','i1')"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <i id="i1" class="ri-eye-off-line text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ss-label">Confirm New Password</label>
+                            <div class="relative">
+                                <i class="ri-lock-2-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="password" name="confirmPassword" id="pw2"
+                                       placeholder="Repeat new password"
+                                       autocomplete="new-password"
+                                       class="ss-input pl-10 pr-10" />
+                                <button type="button" onclick="togglePw('pw2','i2')"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <i id="i2" class="ri-eye-off-line text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-save-line"></i>Save changes
+                </button>
+                <a asp-controller="Resident" asp-action="Profile" class="ss-btn ss-btn-ghost">
+                    <i class="ri-close-line"></i>Cancel
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function togglePw(inputId, iconId) {
+            const i = document.getElementById(inputId);
+            const ic = document.getElementById(iconId);
+            i.type = i.type === 'password' ? 'text' : 'password';
+            ic.className = i.type === 'password' ? 'ri-eye-off-line text-sm' : 'ri-eye-line text-sm';
+        }
+    </script>
+}

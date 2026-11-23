@@ -1,0 +1,170 @@
+﻿@{
+    ViewData["Title"] = "Add Amenity";
+    Layout = "_AdminLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Add Amenity</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Add a new facility that residents can book.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Amenities" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to amenities
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                    <i class="ri-community-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Amenity Information</h2>
+                    <p class="mb-0 text-xs text-slate-500">Residents will be able to book this facility</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateAmenity" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <!-- Name -->
+                <div>
+                    <label class="ss-label">Amenity Name</label>
+                    <div class="relative">
+                        <i class="ri-community-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" id="name-icon"></i>
+                        <input type="text" name="name" id="name-input"
+                               placeholder="e.g. Swimming Pool, Gym, Clubhouse"
+                               required class="ss-input pl-10"
+                               oninput="updateIcon(this.value)" />
+                    </div>
+                    <!-- Quick pick chips -->
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @foreach (var suggestion in new[] {
+                            ("Swimming Pool","ri-drop-line"),
+                            ("Gym","ri-run-line"),
+                            ("Clubhouse","ri-building-2-line"),
+                            ("Garden","ri-plant-line"),
+                            ("Parking","ri-car-line"),
+                            ("Library","ri-book-line"),
+                            ("Prayer Hall","ri-building-4-line"),
+                            ("Tennis Court","ri-ping-pong-line")
+                        })
+                        {
+                            <button type="button"
+                                    onclick="setName('@suggestion.Item1')"
+                                    class="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700">
+                                <i class="@suggestion.Item2 text-xs"></i>@suggestion.Item1
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Description</label>
+                        <span class="text-xs text-slate-400"><span id="desc-count">0</span>/500</span>
+                    </div>
+                    <textarea name="description" rows="5"
+                              placeholder="Describe the facility — location, capacity, rules, available hours…"
+                              required maxlength="500"
+                              class="ss-textarea"
+                              oninput="document.getElementById('desc-count').textContent = this.value.length"></textarea>
+                    <p class="mt-1.5 text-xs text-slate-400">Residents see this when browsing amenities.</p>
+                </div>
+
+                <!-- Preview card -->
+                <div>
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Preview — how it appears to residents</p>
+                    <div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600" id="preview-icon-box">
+                            <i class="ri-community-line text-xl" id="preview-icon"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="mb-0 font-bold text-slate-900" id="preview-name">Amenity name</p>
+                            <p class="mb-0 mt-1 text-xs leading-5 text-slate-500 line-clamp-2" id="preview-desc">Description will appear here…</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-add-line"></i>Add amenity
+                </button>
+                <a asp-controller="Admin" asp-action="Amenities" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        const iconMap = {
+            pool: 'ri-drop-line', swim: 'ri-drop-line',
+            gym: 'ri-run-line', fitness: 'ri-run-line',
+            park: 'ri-car-line', parking: 'ri-car-line',
+            garden: 'ri-plant-line', park: 'ri-plant-line',
+            club: 'ri-goblet-line', hall: 'ri-building-2-line',
+            play: 'ri-gamepad-line', tennis: 'ri-ping-pong-line',
+            basket: 'ri-basketball-line', library: 'ri-book-line',
+            mosque: 'ri-building-4-line', prayer: 'ri-building-4-line',
+            laundry: 'ri-shirt-line', roof: 'ri-home-4-line'
+        };
+
+        function getIcon(name) {
+            const lower = (name || '').toLowerCase();
+            for (const [key, icon] of Object.entries(iconMap)) {
+                if (lower.includes(key)) return icon;
+            }
+            return 'ri-community-line';
+        }
+
+        function updateIcon(val) {
+            const icon = getIcon(val);
+            document.getElementById('name-icon').className   = icon + ' absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400';
+            document.getElementById('preview-icon').className = icon + ' text-xl';
+            document.getElementById('preview-name').textContent = val || 'Amenity name';
+        }
+
+        function setName(name) {
+            const input = document.getElementById('name-input');
+            input.value = name;
+            updateIcon(name);
+            input.focus();
+        }
+
+        // Wire description preview
+        document.querySelector('textarea[name="description"]').addEventListener('input', function() {
+            document.getElementById('preview-desc').textContent = this.value || 'Description will appear here…';
+        });
+    </script>
+    <style>
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+}

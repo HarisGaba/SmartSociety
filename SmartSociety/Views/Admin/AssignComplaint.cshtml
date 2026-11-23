@@ -1,0 +1,121 @@
+﻿@model SmartSociety.Models.Complaint
+
+@{
+    ViewData["Title"] = "Assign Complaint";
+    Layout = "_AdminLayout";
+    var staff = ViewBag.Staff as IEnumerable<SmartSociety.Models.ApplicationUser>;
+
+    string catIcon = Model.Category?.ToLower() switch
+    {
+        var n when n?.Contains("electric") == true => "ri-flashlight-line",
+        var n when n?.Contains("plumb") == true => "ri-drop-line",
+        var n when n?.Contains("clean") == true => "ri-brush-line",
+        var n when n?.Contains("noise") == true => "ri-volume-up-line",
+        var n when n?.Contains("lift") == true => "ri-arrow-up-box-line",
+        var n when n?.Contains("parking") == true => "ri-car-line",
+        _ => "ri-tools-line"
+    };
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Assign Complaint</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Assign this complaint to a maintenance staff member.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Complaints" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to complaints
+        </a>
+    </div>
+
+    <!-- Complaint detail card -->
+    <div class="ss-card mb-5">
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <i class="@catIcon text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Complaint #@Model.ComplaintId</h2>
+                    <p class="mb-0 text-xs text-slate-500">Submitted by @(Model.Resident?.User?.FullName ?? "Unknown")</p>
+                </div>
+            </div>
+            <span class="ss-badge ss-badge-amber"><i class="@catIcon"></i>@Model.Category</span>
+        </div>
+        <div class="ss-card-body">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p class="mb-0 whitespace-pre-line text-sm leading-7 text-slate-700">@Model.Description</p>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.PhotoPath))
+            {
+                <div class="mt-4">
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Attached photo</p>
+                    <img src="@Model.PhotoPath" alt="Complaint photo"
+                         class="max-h-48 rounded-xl border border-slate-200 object-cover shadow-sm" />
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Assignment form -->
+    <div class="ss-card">
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <i class="ri-user-settings-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Staff Assignment</h2>
+                    <p class="mb-0 text-xs text-slate-500">Select the maintenance staff responsible</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="AssignComplaint" method="post" class="ss-card-body">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="complaintId" value="@Model.ComplaintId" />
+
+            <div class="mb-5">
+                <label class="ss-label">Maintenance Staff</label>
+                <select name="assignedStaffId" required class="ss-select">
+                    <option value="">— Select maintenance staff —</option>
+                    @if (staff != null)
+                    {
+                        foreach (var member in staff)
+                        {
+                            <option value="@member.Id">@member.FullName (@member.Email)</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            @if (staff == null || !staff.Any())
+            {
+                <div class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                    <i class="ri-alert-line mt-0.5 text-lg text-amber-600"></i>
+                    <div>
+                        <p class="mb-0 text-sm font-semibold text-amber-900">No maintenance staff available</p>
+                        <p class="mb-0 mt-1 text-xs leading-5 text-amber-700">
+                            <a asp-controller="Admin" asp-action="CreateMaintenanceStaff"
+                               class="font-semibold text-amber-800 no-underline underline-offset-2 hover:underline">
+                                Create a maintenance staff account
+                            </a> before assigning this complaint.
+                        </p>
+                    </div>
+                </div>
+            }
+
+            <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit"
+                    @(staff == null || !staff.Any() ? "disabled" : null)
+                        class="ss-btn ss-btn-primary disabled:cursor-not-allowed disabled:opacity-50">
+                    <i class="ri-user-add-line"></i>Assign complaint
+                </button>
+                <a asp-controller="Admin" asp-action="Complaints" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+    </div>
+
+</div>

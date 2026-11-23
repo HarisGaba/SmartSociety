@@ -1,0 +1,369 @@
+﻿@model List<SmartSociety.Models.Complaint>
+
+@{
+    ViewData["Title"] = "Complaints";
+    Layout = "_AdminLayout";
+
+    int total      = Model.Count;
+    int pending    = Model.Count(c => c.Status == "Pending");
+    int inProgress = Model.Count(c => c.Status == "In Progress");
+    int resolved   = Model.Count(c => c.Status == "Resolved");
+    int unassigned = Model.Count(c => string.IsNullOrEmpty(c.AssignedStaffId));
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Complaints</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total complaint@(total != 1 ? "s" : "") · @pending pending · @unassigned unassigned
+        </p>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     SUMMARY CARDS
+     ============================================================ -->
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 mb-2">
+            <i class="ri-file-list-3-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-slate-900">@total</p>
+        <p class="text-xs text-slate-500">Total</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border @(pending > 0 ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white") p-5 shadow-sm">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-600 mb-2">
+            <i class="ri-time-line"></i>
+        </div>
+        <p class="text-2xl font-bold @(pending > 0 ? "text-amber-700" : "text-slate-900")">@pending</p>
+        <p class="text-xs @(pending > 0 ? "text-amber-600" : "text-slate-500")">Pending</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 mb-2">
+            <i class="ri-loader-4-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-slate-900">@inProgress</p>
+        <p class="text-xs text-slate-500">In progress</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-2">
+            <i class="ri-checkbox-circle-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-slate-900">@resolved</p>
+        <p class="text-xs text-slate-500">Resolved</p>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-amber-50 text-amber-500">
+                <i class="ri-inbox-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No complaints</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">There are no resident complaints at the moment.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search name, category, description…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')"         id="f-all"         class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Pending')"     id="f-Pending"     class="ss-filter-btn">Pending</button>
+            <button onclick="setFilter('In Progress')" id="f-In-Progress" class="ss-filter-btn">In progress</button>
+            <button onclick="setFilter('Resolved')"    id="f-Resolved"    class="ss-filter-btn">Resolved</button>
+            @if (unassigned > 0)
+            {
+                <button onclick="setFilter('unassigned')" id="f-unassigned" class="ss-filter-btn text-amber-600 border-amber-200">
+                    Unassigned (@unassigned)
+                </button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-complaints-table">
+
+                <thead>
+                    <tr>
+                        <th>Resident</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Photo</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Assigned</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        string resName = c.Resident?.User?.FullName ?? "Unknown";
+                        string initials = string.Join("", resName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "?";
+
+                        bool isAssigned  = !string.IsNullOrEmpty(c.AssignedStaffId);
+                        string statusKey = c.Status ?? "Pending";
+
+                        // Category icon
+                        string catIcon = c.Category?.ToLower() switch {
+                            var x when x?.Contains("electric") == true  => "ri-flashlight-line",
+                            var x when x?.Contains("plumb")    == true  => "ri-drop-line",
+                            var x when x?.Contains("clean")    == true  => "ri-brush-line",
+                            var x when x?.Contains("noise")    == true  => "ri-volume-up-line",
+                            var x when x?.Contains("lift")     == true  => "ri-arrow-up-box-line",
+                            var x when x?.Contains("parking")  == true  => "ri-car-line",
+                            _                                            => "ri-tools-line"
+                        };
+
+                        <tr data-search="@((resName + " " + c.Category + " " + c.Description).ToLower())"
+                            data-status="@statusKey"
+                            data-assigned="@isAssigned.ToString().ToLower()">
+
+                            <!-- Resident -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@resName</p>
+                                        <p class="mb-0 text-xs text-slate-400">#@c.ComplaintId</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Category -->
+                            <td>
+                                <span class="ss-badge ss-badge-amber">
+                                    <i class="@catIcon"></i>@c.Category
+                                </span>
+                            </td>
+
+                            <!-- Description -->
+                            <td class="max-w-[200px]">
+                                <p class="mb-0 truncate text-sm text-slate-600" title="@c.Description">
+                                    @c.Description
+                                </p>
+                            </td>
+
+                            <!-- Photo -->
+                            <td>
+                                @if (!string.IsNullOrEmpty(c.PhotoPath))
+                                {
+                                    <button type="button"
+                                            onclick="openComplaintImage('@c.PhotoPath')"
+                                            class="group relative block overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                                        <img src="@c.PhotoPath" alt="Photo"
+                                             class="h-12 w-16 object-cover transition duration-200 group-hover:scale-105" />
+                                        <div class="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
+                                            <i class="ri-zoom-in-line text-lg"></i>
+                                        </div>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="flex items-center gap-1 text-xs text-slate-400">
+                                        <i class="ri-image-line"></i>None
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Date -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm text-slate-700">@c.CreatedAt.ToString("dd MMM")</span>
+                                    <span class="text-xs text-slate-400">@c.CreatedAt.ToString("yyyy")</span>
+                                </div>
+                            </td>
+
+                            <!-- Status dropdown -->
+                            <td>
+                                <form asp-controller="Admin" asp-action="UpdateComplaintStatus" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="complaintId" value="@c.ComplaintId" />
+                                    <select name="status" onchange="this.form.submit()"
+                                            class="ss-select min-w-[130px] text-xs font-semibold
+                                                   @(c.Status == "Resolved" ? "border-emerald-300 bg-emerald-50 text-emerald-700" :
+                                                     c.Status == "In Progress" ? "border-violet-300 bg-violet-50 text-violet-700" :
+                                                     "border-amber-300 bg-amber-50 text-amber-700")">
+                                        <option value="Pending" selected="@(c.Status == "Pending")">Pending</option>
+                                        <option value="In Progress" selected="@(c.Status == "In Progress")">In Progress</option>
+                                        <option value="Resolved" selected="@(c.Status == "Resolved")">Resolved</option>
+                                    </select>
+                                </form>
+                            </td>
+
+                            <!-- Assigned -->
+                            <td>
+                                @if (isAssigned)
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Assigned
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Unassigned
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Action -->
+                            <td class="text-right">
+                                <a asp-controller="Admin" asp-action="AssignComplaint"
+                                   asp-route-id="@c.ComplaintId"
+                                   class="ss-btn ss-btn-primary ss-btn-sm">
+                                    <i class="ri-user-settings-line"></i>
+                                    <span class="hidden sm:inline">@(isAssigned ? "Reassign" : "Assign")</span>
+                                </a>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> complaints
+            </p>
+            <p class="text-xs text-slate-400">@pending pending · @inProgress in progress · @resolved resolved</p>
+        </div>
+
+    </div>
+}
+
+
+<!-- ============================================================
+     PHOTO LIGHTBOX MODAL
+     ============================================================ -->
+<div id="complaintImageModal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-6"
+     onclick="closeComplaintImage()">
+
+    <button type="button" onclick="closeComplaintImage()"
+            class="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl text-white transition hover:bg-white/20">
+        <i class="ri-close-line"></i>
+    </button>
+
+    <img id="complaintLargeImage" alt="Complaint photo"
+         class="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+         onclick="event.stopPropagation()" />
+
+</div>
+
+
+@section Scripts {
+<script>
+    let activeFilter = 'all';
+
+    function setFilter(val) {
+        activeFilter = val;
+        document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+        const id = 'f-' + val.replace(/ /g, '-');
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.add('ss-filter-active');
+        filterTable();
+    }
+
+    function filterTable() {
+        const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+        const rows = document.querySelectorAll('#ss-complaints-table tbody tr');
+        let visible = 0;
+
+        rows.forEach(row => {
+            const searchText = row.dataset.search   || '';
+            const statusVal  = row.dataset.status   || '';
+            const assigned   = row.dataset.assigned || '';
+
+            const matchSearch = !q || searchText.includes(q);
+            let matchFilter = true;
+            if      (activeFilter === 'Pending')     matchFilter = statusVal === 'Pending';
+            else if (activeFilter === 'In Progress') matchFilter = statusVal === 'In Progress';
+            else if (activeFilter === 'Resolved')    matchFilter = statusVal === 'Resolved';
+            else if (activeFilter === 'unassigned')  matchFilter = assigned === 'false';
+
+            const show = matchSearch && matchFilter;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        const el = document.getElementById('ss-visible-count');
+        if (el) el.textContent = visible;
+    }
+
+    function openComplaintImage(path) {
+        document.getElementById('complaintLargeImage').src = path;
+        const modal = document.getElementById('complaintImageModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeComplaintImage() {
+        document.getElementById('complaintLargeImage').src = '';
+        const modal = document.getElementById('complaintImageModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeComplaintImage();
+    });
+</script>
+
+<style>
+    .ss-filter-btn {
+        display: inline-flex; align-items: center;
+        padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 600;
+        border-radius: 999px; border: 1px solid rgb(226 232 240);
+        background: white; color: rgb(71 85 105);
+        cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .ss-filter-btn:hover { background: rgb(241 245 249); color: rgb(15 23 42); }
+    .ss-filter-active { background: rgb(37 99 235) !important; color: white !important; border-color: rgb(37 99 235) !important; }
+</style>
+}

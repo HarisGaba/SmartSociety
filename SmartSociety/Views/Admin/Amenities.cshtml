@@ -1,0 +1,216 @@
+﻿@model List<SmartSociety.Models.Amenity>
+
+@{
+    ViewData["Title"] = "Amenities";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int totalBookings = Model.Sum(a => a.Bookings?.Count ?? 0);
+    int maxBookings = Model.Any() ? Model.Max(a => a.Bookings?.Count ?? 0) : 1;
+    if (maxBookings == 0) maxBookings = 1;
+}
+
+<!-- Icon mapping helper -->
+@{
+    string AmenityIcon(string name) => name?.ToLower() switch
+    {
+        var n when n?.Contains("pool") == true => "ri-drop-line",
+        var n when n?.Contains("gym") == true => "ri-run-line",
+        var n when n?.Contains("park") == true => "ri-car-line",
+        var n when n?.Contains("garden") == true => "ri-plant-line",
+        var n when n?.Contains("club") == true => "ri-goblet-line",
+        var n when n?.Contains("hall") == true => "ri-building-2-line",
+        var n when n?.Contains("play") == true => "ri-gamepad-line",
+        var n when n?.Contains("tennis") == true => "ri-ping-pong-line",
+        var n when n?.Contains("basket") == true => "ri-basketball-line",
+        var n when n?.Contains("library") == true => "ri-book-line",
+        var n when n?.Contains("mosque") == true || n?.Contains("prayer") == true => "ri-building-4-line",
+        var n when n?.Contains("laundry") == true => "ri-shirt-line",
+        var n when n?.Contains("roof") == true => "ri-home-4-line",
+        _ => "ri-community-line"
+    };
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Amenities</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total facilit@(total != 1 ? "ies" : "y") · @totalBookings total booking@(totalBookings != 1 ? "s" : "")
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateAmenity" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Add amenity
+    </a>
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+            <i class="ri-community-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Facilities</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <i class="ri-calendar-check-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@totalBookings</span>
+        <span class="text-xs text-slate-500">Total bookings</span>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-teal-50 text-teal-500">
+                <i class="ri-community-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No amenities added</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Add society facilities so residents can book them.</p>
+            <a asp-controller="Admin" asp-action="CreateAmenity" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Add first amenity
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH BAR
+         ============================================================ -->
+    <div class="mb-4 flex items-center justify-between">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search amenity name…"
+                   class="ss-input pl-9" oninput="filterCards()" />
+        </div>
+        <p class="hidden text-xs text-slate-400 sm:block">
+            <span id="ss-visible-count">@total</span> of @total shown
+        </p>
+    </div>
+
+
+    <!-- ============================================================
+         AMENITY CARDS GRID
+         ============================================================ -->
+    <div id="ss-amenities-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @foreach (var a in Model)
+        {
+            int bookingCount = a.Bookings?.Count ?? 0;
+            int pct = (int)((double)bookingCount / maxBookings * 100);
+            string icon = AmenityIcon(a.Name);
+
+            <div class="ss-card amenity-card" data-search="@a.Name.ToLower()">
+
+                <div class="p-5">
+
+                    <!-- Icon + title row -->
+                    <div class="mb-4 flex items-start gap-3">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                            <i class="@icon text-xl"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="mb-0 font-bold text-slate-900">@a.Name</h3>
+                            <p class="mt-0.5 text-xs text-slate-400">Facility #@a.AmenityId</p>
+                        </div>
+                        <span class="ss-badge ss-badge-blue shrink-0">
+                            <i class="ri-calendar-check-line"></i>@bookingCount
+                        </span>
+                    </div>
+
+                    <!-- Description -->
+                    @if (!string.IsNullOrWhiteSpace(a.Description))
+                    {
+                        <p class="mb-4 text-sm leading-6 text-slate-500 line-clamp-2">@a.Description</p>
+                    }
+                    else
+                    {
+                        <p class="mb-4 text-sm text-slate-400 italic">No description provided.</p>
+                    }
+
+                    <!-- Booking activity bar -->
+                    <div>
+                        <div class="mb-1 flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-500">Booking activity</span>
+                            <span class="text-xs font-bold text-slate-700">@bookingCount booking@(bookingCount != 1 ? "s" : "")</span>
+                        </div>
+                        <div class="h-1.5 w-full rounded-full bg-slate-100">
+                            <div class="h-1.5 rounded-full bg-teal-400 transition-all duration-500"
+                                 style="width: @pct%"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Card footer -->
+                <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+                    <a asp-controller="Admin" asp-action="AmenityBookings"
+                       class="flex items-center gap-1.5 text-xs font-medium text-blue-600 no-underline hover:text-blue-700">
+                        <i class="ri-calendar-check-line"></i>View bookings
+                    </a>
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- No results state (hidden by default) -->
+    <div id="ss-no-results" class="hidden ss-card mt-4">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-400">
+                <i class="ri-search-line"></i>
+            </div>
+            <h3 class="text-base font-semibold text-slate-700">No amenities match your search</h3>
+        </div>
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        function filterCards() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const cards = document.querySelectorAll('.amenity-card');
+            let visible = 0;
+
+            cards.forEach(card => {
+                const name = card.dataset.search || '';
+                const show = !q || name.includes(q);
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const countEl = document.getElementById('ss-visible-count');
+            if (countEl) countEl.textContent = visible;
+
+            const noResults = document.getElementById('ss-no-results');
+            if (noResults) noResults.classList.toggle('hidden', visible > 0);
+        }
+    </script>
+
+    <style>
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+}

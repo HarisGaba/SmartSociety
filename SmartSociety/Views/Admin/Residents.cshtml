@@ -1,0 +1,387 @@
+﻿@model IEnumerable<SmartSociety.Models.Resident>
+
+@{
+    ViewData["Title"] = "Residents";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count();
+    int assigned = Model.Count(r => r.Flat != null);
+    int unassigned = total - assigned;
+    int owners = Model.Count(r => r.ResidentType == "Owner");
+    int tenants = Model.Count(r => r.ResidentType == "Tenant");
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Residents</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total registered resident@(total != 1 ? "s" : "") ·
+            @assigned assigned · @unassigned unassigned
+        </p>
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <i class="ri-group-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <i class="ri-home-check-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@assigned</span>
+        <span class="text-xs text-slate-500">Assigned</span>
+    </div>
+
+    @if (unassigned > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 shadow-sm">
+            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-100 text-red-600">
+                <i class="ri-error-warning-line text-sm"></i>
+            </div>
+            <span class="text-sm font-bold text-red-700">@unassigned</span>
+            <span class="text-xs text-red-600">Unassigned</span>
+        </div>
+    }
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+            <i class="ri-user-star-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@owners</span>
+        <span class="text-xs text-slate-500">Owners</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <i class="ri-user-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@tenants</span>
+        <span class="text-xs text-slate-500">Tenants</span>
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     UNASSIGNED ALERT + REGISTRATION INFO
+     ============================================================ -->
+@if (unassigned > 0)
+{
+    <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+        <div class="flex items-start gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                <i class="ri-home-gear-line text-lg"></i>
+            </div>
+            <div>
+                <p class="mb-0 font-bold text-amber-900">
+                    @unassigned resident@(unassigned != 1 ? "s" : "") without a flat
+                </p>
+                <p class="mb-0 mt-0.5 text-sm leading-6 text-amber-700">
+                    These residents have registered but haven't been assigned a flat yet.
+                    Use the <strong>Assign flat</strong> button on each row to assign them.
+                </p>
+            </div>
+        </div>
+        <button onclick="setFilter('unassigned')"
+                class="shrink-0 ss-btn bg-amber-600 text-white hover:bg-amber-700">
+            <i class="ri-filter-line"></i>Show unassigned
+        </button>
+    </div>
+}
+
+<!-- Registration info note -->
+<div class="mb-5 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+    <i class="ri-information-line mt-0.5 shrink-0 text-blue-600"></i>
+    <p class="mb-0 text-sm leading-6 text-blue-700">
+        New residents self-register at
+        <a asp-controller="Account" asp-action="Register"
+           class="font-semibold text-blue-800 no-underline hover:underline" target="_blank">
+            the registration page
+        </a>. Once registered they appear here and you can assign their flat.
+    </p>
+</div>
+
+@if (!Model.Any())
+{
+    <!-- Empty state -->
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-blue-50 text-blue-500">
+                <i class="ri-user-search-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No residents yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Residents appear here once they register through the portal.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <!-- Search -->
+        <div class="relative max-w-xs w-full">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text"
+                   id="ss-search"
+                   placeholder="Search by name, email, flat…"
+                   class="ss-input pl-9"
+                   oninput="filterTable()" />
+        </div>
+
+        <!-- Filter chips -->
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400 hidden sm:block">Filter:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('assigned')" id="f-assigned" class="ss-filter-btn">Assigned</button>
+            <button onclick="setFilter('unassigned')" id="f-unassigned" class="ss-filter-btn">Unassigned</button>
+            <button onclick="setFilter('Owner')" id="f-Owner" class="ss-filter-btn">Owners</button>
+            <button onclick="setFilter('Tenant')" id="f-Tenant" class="ss-filter-btn">Tenants</button>
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-residents-table">
+
+                <thead>
+                    <tr>
+                        <th>Resident</th>
+                        <th>Contact</th>
+                        <th>Flat</th>
+                        <th>Type</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        string initials = string.IsNullOrEmpty(r.User?.FullName)
+                            ? (r.User?.UserName ?? "?").Substring(0, 1).ToUpper()
+                            : string.Join("", r.User.FullName.Split(' ')
+                                .Where(w => w.Length > 0)
+                                .Take(2)
+                                .Select(w => w[0].ToString().ToUpper()));
+
+                        string flatStatus = r.Flat != null ? "assigned" : "unassigned";
+                        string typeVal = r.ResidentType ?? "Unknown";
+
+                        <tr data-search="@((r.User?.FullName + " " + r.User?.UserName + " " + r.User?.Email + " " + (r.Flat != null ? r.Flat.BlockName + " " + r.Flat.FlatNumber : "")).ToLower())"
+                            data-flat="@flatStatus"
+                            data-type="@typeVal">
+
+                            <!-- Resident -->
+                            <td>
+                                <div class="flex items-center gap-3">
+
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @initials
+                                    </div>
+
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">
+                                            @(r.User?.FullName ?? r.User?.UserName ?? "—")
+                                        </p>
+                                        <p class="mb-0 text-xs text-slate-400">
+                                            @(r.User?.UserName ?? "") · #@r.ResidentId
+                                        </p>
+                                    </div>
+
+                                </div>
+                            </td>
+
+                            <!-- Contact -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="flex items-center gap-1.5 text-sm text-slate-600">
+                                        <i class="ri-mail-line text-slate-400 shrink-0"></i>
+                                        <span class="truncate max-w-[180px]">@(r.User?.Email ?? "—")</span>
+                                    </span>
+                                    <span class="flex items-center gap-1.5 text-xs text-slate-400">
+                                        <i class="ri-phone-line shrink-0"></i>
+                                        @(string.IsNullOrEmpty(r.PhoneNumber) ? "No phone" : r.PhoneNumber)
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Flat -->
+                            <td>
+                                @if (r.Flat != null)
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <i class="ri-building-line"></i>
+                                        @r.Flat.BlockName – @r.Flat.FlatNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-red">
+                                        <i class="ri-error-warning-line"></i>
+                                        Not assigned
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Type -->
+                            <td>
+                                @if (r.ResidentType == "Owner")
+                                {
+                                    <span class="ss-badge ss-badge-purple">
+                                        <i class="ri-user-star-line"></i>Owner
+                                    </span>
+                                }
+                                else if (r.ResidentType == "Tenant")
+                                {
+                                    <span class="ss-badge ss-badge-amber">
+                                        <i class="ri-user-line"></i>Tenant
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">@(r.ResidentType ?? "Unknown")</span>
+                                }
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-right">
+                                <div class="flex items-center justify-end gap-2">
+
+                                    <a asp-controller="Admin"
+                                       asp-action="AssignFlat"
+                                       asp-route-id="@r.ResidentId"
+                                       class="ss-btn ss-btn-primary ss-btn-sm"
+                                       title="Assign flat">
+                                        <i class="ri-home-gear-line"></i>
+                                        <span class="hidden sm:inline">Assign flat</span>
+                                    </a>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Table footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500" id="ss-count-label">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> residents
+            </p>
+            <p class="text-xs text-slate-400">
+                @assigned assigned · @unassigned unassigned
+            </p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        // ----------------------------------------------------------
+        // Filter state
+        // ----------------------------------------------------------
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+
+            // Update button styles
+            document.querySelectorAll('.ss-filter-btn').forEach(b => {
+                b.classList.remove('ss-filter-active');
+            });
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = document.getElementById('ss-search').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-residents-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const flatStatus = row.dataset.flat || '';
+                const typeVal = row.dataset.type || '';
+
+                const matchSearch = !q || searchText.includes(q);
+
+                let matchFilter = true;
+                if (activeFilter === 'assigned') matchFilter = flatStatus === 'assigned';
+                else if (activeFilter === 'unassigned') matchFilter = flatStatus === 'unassigned';
+                else if (activeFilter === 'Owner') matchFilter = typeVal === 'Owner';
+                else if (activeFilter === 'Tenant') matchFilter = typeVal === 'Tenant';
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const countEl = document.getElementById('ss-visible-count');
+            if (countEl) countEl.textContent = visible;
+        }
+    </script>
+
+    <style>
+        /* Filter chip buttons */
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

@@ -1,0 +1,145 @@
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = "_AuthLayout";
+}
+
+<div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2">
+
+    <!-- Left: pitch (desktop only) -->
+    <div class="hidden text-white lg:block">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold backdrop-blur">
+            <i class="ri-community-line text-sky-300"></i>Resident registration
+        </span>
+
+        <h1 class="mt-6 text-5xl font-bold leading-tight tracking-tight">
+            Join your society's
+            <span class="bg-gradient-to-r from-sky-300 to-cyan-300 bg-clip-text text-transparent">digital home.</span>
+        </h1>
+
+        <p class="mt-5 max-w-lg text-lg leading-8 text-slate-300">
+            Create your account in a minute. The society office will link your flat, and then everything is ready.
+        </p>
+
+        <ul class="mt-9 space-y-4">
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-sky-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-user-add-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">1. Create your account</strong>Name, email and a password.</span>
+            </li>
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-emerald-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-home-gear-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">2. Flat assigned by the office</strong>Your block and flat get linked to you.</span>
+            </li>
+            <li class="flex items-center gap-4">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-amber-300 ring-1 ring-white/15 backdrop-blur"><i class="ri-rocket-line text-xl"></i></span>
+                <span class="text-sm text-slate-200"><strong class="block text-white">3. Start using everything</strong>Bills, visitors, amenities and more.</span>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Right: form card -->
+    <div class="mx-auto w-full max-w-md">
+        <div class="rounded-3xl bg-white/95 p-8 shadow-2xl ring-1 ring-white/40 backdrop-blur-xl sm:p-10">
+
+            <div class="mb-6 text-center">
+                <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+                    <i class="ri-user-add-line text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Create your account</h2>
+                <p class="mt-1 text-sm text-slate-500">Join SmartSociety as a resident</p>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+                    <span>@ViewBag.Error</span>
+                </div>
+            }
+
+            <form asp-action="Register" method="post" class="space-y-4">
+
+                @Html.AntiForgeryToken()
+
+                <div>
+                    <label for="fullName" class="auth-label">Full name</label>
+                    <div class="auth-field">
+                        <i class="ri-user-line lead"></i>
+                        <input type="text" id="fullName" name="fullName" placeholder="e.g. Ali Khan"
+                               autocomplete="name" required class="auth-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="email" class="auth-label">Email address</label>
+                    <div class="auth-field">
+                        <i class="ri-mail-line lead"></i>
+                        <input type="email" id="email" name="email" placeholder="you@example.com"
+                               autocomplete="email" required class="auth-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="phoneNumber" class="auth-label">
+                        Phone number <span class="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <div class="auth-field">
+                        <i class="ri-phone-line lead"></i>
+                        <input type="tel" id="phoneNumber" name="phoneNumber" placeholder="+92 300 000 0000"
+                               autocomplete="tel" class="auth-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <label for="residentType" class="auth-label">Resident type</label>
+                    <div class="auth-field">
+                        <i class="ri-home-smile-line lead"></i>
+                        <select id="residentType" name="residentType" required class="auth-input">
+                            <option value="">Select type</option>
+                            <option value="Owner">Owner</option>
+                            <option value="Tenant">Tenant</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password-input" class="auth-label">Password</label>
+                    <div class="auth-field">
+                        <i class="ri-lock-line lead"></i>
+                        <input type="password" id="password-input" name="password" placeholder="8+ chars, upper, lower &amp; a digit"
+                               autocomplete="new-password" required class="auth-input has-toggle" />
+                        <button type="button" class="auth-toggle" onclick="togglePassword()" aria-label="Show or hide password">
+                            <i class="ri-eye-off-line" id="toggle-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="auth-btn">
+                        <i class="ri-user-add-line text-lg"></i>Create account
+                    </button>
+                </div>
+
+            </form>
+
+            <p class="mb-0 mt-6 text-center text-sm text-slate-500">
+                Already have an account?
+                <a asp-controller="Account" asp-action="Login"
+                   class="font-semibold text-blue-600 no-underline hover:text-blue-700">Sign in</a>
+            </p>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('password-input');
+            const icon = document.getElementById('toggle-icon');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'ri-eye-line' : 'ri-eye-off-line';
+        }
+    </script>
+}

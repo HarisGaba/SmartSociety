@@ -1,0 +1,174 @@
+﻿@model List<SmartSociety.Models.EmergencyContact>
+
+@{
+    ViewData["Title"] = "Emergency Contacts";
+    Layout = "_ResidentLayout";
+    int total = Model.Count;
+
+    (string icon, string bg, string text) ContactStyle(string name) => name?.ToLower() switch
+    {
+        var n when n?.Contains("police") == true => ("ri-police-car-line", "bg-blue-50", "text-blue-600"),
+        var n when n?.Contains("fire") == true => ("ri-fire-line", "bg-red-50", "text-red-600"),
+        var n when n?.Contains("ambul") == true => ("ri-heart-pulse-line", "bg-pink-50", "text-pink-600"),
+        var n when n?.Contains("hospital") == true => ("ri-hospital-line", "bg-pink-50", "text-pink-600"),
+        var n when n?.Contains("gas") == true => ("ri-gas-station-line", "bg-orange-50", "text-orange-600"),
+        var n when n?.Contains("electric") == true => ("ri-flashlight-line", "bg-yellow-50", "text-yellow-600"),
+        var n when n?.Contains("water") == true => ("ri-drop-line", "bg-cyan-50", "text-cyan-600"),
+        var n when n?.Contains("emergency") == true || n?.Contains("contact") == true => ("ri-phone-line", "bg-red-50", "text-red-600"),
+        _ => ("ri-alarm-warning-line", "bg-red-50", "text-red-600")
+    };
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Emergency Contacts</h1>
+        <p class="mt-0.5 text-sm text-slate-500">@total emergency number@(total != 1 ? "s" : "") available</p>
+    </div>
+</div>
+
+
+<!-- EMERGENCY BANNER -->
+@if (Model.Any())
+{
+    <div class="mb-6 flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+            <i class="ri-alarm-warning-line text-xl"></i>
+        </div>
+        <div>
+            <h3 class="mb-0 text-sm font-bold text-red-800">Emergency Assistance</h3>
+            <p class="mb-0 mt-1 text-sm leading-6 text-red-700">
+                Use these numbers when immediate assistance is required. Tap to call directly.
+            </p>
+        </div>
+    </div>
+}
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-red-50 text-red-500">
+                <i class="ri-phone-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No emergency contacts</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Administration hasn't added any emergency numbers yet.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH -->
+    <div class="mb-5">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search contacts…"
+                   class="ss-input pl-9" oninput="filterCards()" />
+        </div>
+    </div>
+
+
+    <!-- CONTACT CARDS -->
+    <div id="ss-contacts-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @foreach (var c in Model)
+        {
+            var (icon, bg, textColor) = ContactStyle(c.Name);
+
+            <div class="contact-card ss-card flex flex-col transition hover:-translate-y-0.5 hover:shadow-md"
+                 data-search="@((c.Name + " " + c.PhoneNumber + " " + c.Description).ToLower())">
+
+                <div class="flex-1 p-5">
+
+                    <!-- Icon + name -->
+                    <div class="mb-4 flex items-start gap-3">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl @bg @textColor text-xl">
+                            <i class="@icon"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="mb-0 font-bold text-slate-900 leading-tight">@c.Name</h3>
+                            <p class="mb-0 mt-0.5 text-xs text-red-500 font-medium">Emergency</p>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    @if (!string.IsNullOrWhiteSpace(c.Description))
+                    {
+                        <p class="mb-4 text-sm leading-6 text-slate-500">@c.Description</p>
+                    }
+
+                    <!-- Phone row -->
+                    <div class="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3">
+                        <i class="ri-phone-fill text-emerald-500"></i>
+                        <span class="flex-1 font-mono text-base font-bold tracking-wide text-slate-900">
+                            @c.PhoneNumber
+                        </span>
+                        <button type="button"
+                                onclick="copyPhone('@c.PhoneNumber', this)"
+                                class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                                title="Copy number">
+                            <i class="ri-file-copy-line text-sm"></i>
+                        </button>
+                    </div>
+
+                </div>
+
+                <!-- Call button -->
+                <div class="border-t border-slate-100 p-4">
+                    <a href="tel:@c.PhoneNumber"
+                       class="ss-btn w-full justify-center bg-red-600 text-white hover:bg-red-700">
+                        <i class="ri-phone-fill"></i>Call now
+                    </a>
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- No results -->
+    <div id="ss-no-results" class="hidden ss-card mt-4">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-400"><i class="ri-search-line"></i></div>
+            <h3 class="text-base font-semibold text-slate-700">No contacts match your search</h3>
+        </div>
+    </div>
+}
+
+
+<!-- COPY TOAST -->
+<div id="ss-copy-toast"
+     class="pointer-events-none fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700 shadow-lg">
+    <i class="ri-check-line text-emerald-500"></i>Number copied!
+</div>
+
+
+@section Scripts {
+    <script>
+        function filterCards() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const cards = document.querySelectorAll('.contact-card');
+            let visible = 0;
+            cards.forEach(card => {
+                const show = !q || (card.dataset.search || '').includes(q);
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const noResults = document.getElementById('ss-no-results');
+            if (noResults) noResults.classList.toggle('hidden', visible > 0);
+        }
+
+        function copyPhone(number, btn) {
+            navigator.clipboard.writeText(number).then(() => {
+                const icon = btn.querySelector('i');
+                icon.className = 'ri-check-line text-sm text-emerald-500';
+                setTimeout(() => { icon.className = 'ri-file-copy-line text-sm'; }, 1500);
+                const toast = document.getElementById('ss-copy-toast');
+                toast.classList.replace('hidden', 'flex');
+                setTimeout(() => toast.classList.replace('flex', 'hidden'), 2000);
+            });
+        }
+    </script>
+}

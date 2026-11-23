@@ -1,0 +1,301 @@
+﻿@model List<SmartSociety.Models.Notice>
+
+@{
+    ViewData["Title"] = "Notices";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int published = Model.Count(n => n.IsPublished);
+    int unpublished = total - published;
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Notices</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total notice@(total != 1 ? "s" : "") · @published published · @unpublished draft@(unpublished != 1 ? "s" : "")
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateNotice" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Create notice
+    </a>
+</div>
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <i class="ri-megaphone-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span class="text-sm font-bold text-emerald-700">@published</span>
+        <span class="text-xs text-emerald-600">Published</span>
+    </div>
+
+    @if (unpublished > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+            <span class="text-sm font-bold text-slate-700">@unpublished</span>
+            <span class="text-xs text-slate-500">Drafts</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-sky-50 text-sky-500">
+                <i class="ri-megaphone-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No notices yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Create your first community announcement.</p>
+            <a asp-controller="Admin" asp-action="CreateNotice" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Create notice
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search title, content…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('published')" id="f-published" class="ss-filter-btn">Published</button>
+            <button onclick="setFilter('unpublished')" id="f-unpublished" class="ss-filter-btn">Drafts</button>
+        </div>
+
+    </div>
+
+
+    <!-- TABLE CARD -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-notices-table">
+
+                <thead>
+                    <tr>
+                        <th>Notice</th>
+                        <th>Content</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var n in Model)
+                    {
+                        <tr data-search="@((n.Title + " " + n.Description).ToLower())"
+                            data-status="@(n.IsPublished ? "published" : "unpublished")">
+
+                            <!-- Notice title -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl
+                                        @(n.IsPublished ? "bg-sky-50 text-sky-600" : "bg-slate-100 text-slate-500")">
+                                        <i class="ri-megaphone-line"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@n.Title</p>
+                                        <p class="mb-0 text-xs text-slate-400">#@n.NoticeId</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Content preview -->
+                            <td class="max-w-xs">
+                                @if (string.IsNullOrWhiteSpace(n.Description))
+                                {
+                                    <span class="text-xs text-slate-400 italic">No content</span>
+                                }
+                                else
+                                {
+                                    <p class="mb-0 truncate text-sm text-slate-600" title="@n.Description">
+                                        @n.Description
+                                    </p>
+                                }
+                            </td>
+
+                            <!-- Date -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm text-slate-700">@n.CreatedAt.ToString("dd MMM")</span>
+                                    <span class="text-xs text-slate-400">@n.CreatedAt.ToString("yyyy")</span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (n.IsPublished)
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Published
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Draft
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-right">
+                                <div class="flex items-center justify-end gap-2">
+
+                                    <a asp-controller="Admin" asp-action="EditNotice"
+                                       asp-route-id="@n.NoticeId"
+                                       class="ss-btn ss-btn-ghost ss-btn-sm">
+                                        <i class="ri-edit-line"></i>
+                                        <span class="hidden sm:inline">Edit</span>
+                                    </a>
+
+                                    <button type="button"
+                                            onclick="openDeleteModal(@n.NoticeId, '@n.Title.Replace("'", "\\'")')"
+                                            class="ss-btn ss-btn-sm border border-red-200 bg-red-50 text-red-600 hover:bg-red-100">
+                                        <i class="ri-delete-bin-line"></i>
+                                        <span class="hidden sm:inline">Delete</span>
+                                    </button>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> notices
+            </p>
+            <p class="text-xs text-slate-400">@published published · @unpublished draft@(unpublished != 1 ? "s" : "")</p>
+        </div>
+
+    </div>
+}
+
+
+<!-- DELETE MODAL -->
+<div id="ss-delete-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+     onclick="if(event.target===this) closeDeleteModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl">
+        <div class="p-6">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <i class="ri-delete-bin-line text-xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Delete notice?</h3>
+            <p class="mt-1 text-sm text-slate-500" id="ss-modal-desc">This action cannot be undone.</p>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+            <button type="button" onclick="closeDeleteModal()" class="ss-btn ss-btn-ghost">Cancel</button>
+            <form id="ss-delete-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ss-btn ss-btn-danger">
+                    <i class="ri-delete-bin-line"></i>Delete
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-notices-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                const matchFilter = activeFilter === 'all' || row.dataset.status === activeFilter;
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+
+        function openDeleteModal(id, title) {
+            document.getElementById('ss-delete-form').action = '/Admin/DeleteNotice/' + id;
+            document.getElementById('ss-modal-desc').textContent = 'You are about to delete "' + title + '".';
+            document.getElementById('ss-delete-modal').classList.replace('hidden', 'flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('ss-delete-modal').classList.replace('flex', 'hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDeleteModal(); });
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

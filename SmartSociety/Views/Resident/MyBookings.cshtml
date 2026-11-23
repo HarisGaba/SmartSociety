@@ -1,0 +1,266 @@
+﻿@model List<SmartSociety.Models.AmenityBooking>
+
+@{
+    ViewData["Title"] = "My Bookings";
+    Layout = "_ResidentLayout";
+
+    int total = Model.Count;
+    int confirmed = Model.Count(b => b.Status == "Confirmed");
+    int cancelled = Model.Count(b => b.Status == "Cancelled");
+    int upcoming = Model.Count(b => b.Status == "Confirmed" && b.BookingDate.Date >= DateTime.Today);
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">My Bookings</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total booking@(total != 1 ? "s" : "") · @upcoming upcoming
+        </p>
+    </div>
+    <a asp-controller="Resident" asp-action="Amenities" class="ss-btn ss-btn-primary">
+        <i class="ri-calendar-add-line"></i>Book amenity
+    </a>
+</div>
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+            <i class="ri-calendar-check-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span class="text-sm font-bold text-emerald-700">@confirmed</span>
+        <span class="text-xs text-emerald-600">Confirmed</span>
+    </div>
+
+    @if (upcoming > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 shadow-sm">
+            <i class="ri-calendar-2-line text-teal-600 text-sm"></i>
+            <span class="text-sm font-bold text-teal-700">@upcoming</span>
+            <span class="text-xs text-teal-600">Upcoming</span>
+        </div>
+    }
+
+    @if (cancelled > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-red-400"></span>
+            <span class="text-sm font-bold text-slate-900">@cancelled</span>
+            <span class="text-xs text-slate-500">Cancelled</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-teal-50 text-teal-500">
+                <i class="ri-calendar-todo-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No bookings yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Browse society amenities and make your first booking.</p>
+            <a asp-controller="Resident" asp-action="Amenities" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-calendar-add-line"></i>Browse amenities
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search amenity name…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Confirmed')" id="f-Confirmed" class="ss-filter-btn">Confirmed</button>
+            <button onclick="setFilter('Cancelled')" id="f-Cancelled" class="ss-filter-btn">Cancelled</button>
+            @if (upcoming > 0)
+            {
+                <button onclick="setFilter('upcoming')" id="f-upcoming" class="ss-filter-btn text-teal-600 border-teal-200">
+                    <i class="ri-calendar-2-line mr-1"></i>Upcoming (@upcoming)
+                </button>
+            }
+        </div>
+    </div>
+
+
+    <div class="ss-card">
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-bookings-table">
+                <thead>
+                    <tr>
+                        <th>Amenity</th>
+                        <th>Date</th>
+                        <th>Time slot</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.OrderByDescending(b => b.BookingDate))
+                    {
+                        bool isToday = b.BookingDate.Date == DateTime.Today;
+                        bool isUpcoming = b.Status == "Confirmed" && b.BookingDate.Date >= DateTime.Today;
+                        string statusKey = b.Status ?? "Pending";
+
+                        var dur = b.EndTime - b.StartTime;
+                        string durLabel = dur.TotalHours >= 1
+                            ? $"{(int)dur.TotalHours}h {dur.Minutes}m"
+                            : $"{dur.Minutes}m";
+
+                        string amenityName = b.Amenity?.Name ?? "Unknown";
+
+                        <tr data-search="@amenityName.ToLower()"
+                            data-status="@statusKey"
+                            data-upcoming="@isUpcoming.ToString().ToLower()">
+
+                            <!-- Amenity -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+                                        <i class="ri-community-line text-sm"></i>
+                                    </div>
+                                    <p class="mb-0 font-semibold text-slate-900">@amenityName</p>
+                                </div>
+                            </td>
+
+                            <!-- Date -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm font-medium @(isToday ? "text-teal-700" : "text-slate-800")">
+                                        @b.BookingDate.ToString("dd MMM yyyy")
+                                    </span>
+                                    @if (isToday)
+                                    {
+                                        <span class="ss-badge ss-badge-teal w-fit">Today</span>
+                                    }
+                                    else if (isUpcoming)
+                                    {
+                                        <span class="text-xs font-medium text-teal-600">Upcoming</span>
+                                    }
+                                </div>
+                            </td>
+
+                            <!-- Time slot -->
+                            <td>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        @b.StartTime.ToString(@"hh\:mm")
+                                    </span>
+                                    <i class="ri-arrow-right-line text-slate-400 text-xs"></i>
+                                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        @b.EndTime.ToString(@"hh\:mm")
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Duration -->
+                            <td>
+                                <span class="text-sm text-slate-600">@durLabel</span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (b.Status == "Confirmed")
+                                {
+                                    <span class="ss-badge ss-badge-green"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Confirmed</span>
+                                }
+                                else if (b.Status == "Cancelled")
+                                {
+                                    <span class="ss-badge ss-badge-red"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Cancelled</span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-amber"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>@b.Status</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> bookings
+            </p>
+            <p class="text-xs text-slate-400">@confirmed confirmed · @cancelled cancelled</p>
+        </div>
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-bookings-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                let matchFilter = true;
+                if (activeFilter === 'Confirmed') matchFilter = row.dataset.status === 'Confirmed';
+                else if (activeFilter === 'Cancelled') matchFilter = row.dataset.status === 'Cancelled';
+                else if (activeFilter === 'upcoming') matchFilter = row.dataset.upcoming === 'true';
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: .3rem .75rem;
+            font-size: .75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

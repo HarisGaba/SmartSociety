@@ -1,0 +1,157 @@
+﻿@model List<SmartSociety.Models.Amenity>
+
+@{
+    ViewData["Title"] = "Amenities";
+    Layout = "_ResidentLayout";
+    int total = Model.Count;
+
+    string AmenityIcon(string name) => name?.ToLower() switch
+    {
+        var n when n?.Contains("pool") == true => "ri-drop-line",
+        var n when n?.Contains("gym") == true => "ri-run-line",
+        var n when n?.Contains("park") == true => "ri-car-line",
+        var n when n?.Contains("garden") == true => "ri-plant-line",
+        var n when n?.Contains("club") == true => "ri-goblet-line",
+        var n when n?.Contains("hall") == true => "ri-building-2-line",
+        var n when n?.Contains("play") == true => "ri-gamepad-line",
+        var n when n?.Contains("tennis") == true => "ri-ping-pong-line",
+        var n when n?.Contains("basket") == true => "ri-basketball-line",
+        var n when n?.Contains("library") == true => "ri-book-line",
+        var n when (n?.Contains("mosque") ?? false) || (n?.Contains("prayer") ?? false) => "ri-building-4-line",
+        var n when n?.Contains("laundry") == true => "ri-shirt-line",
+        var n when n?.Contains("roof") == true => "ri-home-4-line",
+        _ => "ri-community-line"
+    };
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Society Amenities</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total facilit@(total != 1 ? "ies" : "y") available for booking
+        </p>
+    </div>
+    <a asp-controller="Resident" asp-action="MyBookings" class="ss-btn ss-btn-ghost">
+        <i class="ri-calendar-check-line"></i>My bookings
+    </a>
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-teal-50 text-teal-500">
+                <i class="ri-community-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No amenities available</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Society admin hasn't added any facilities yet.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH -->
+    <div class="mb-4 flex items-center justify-between">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search amenity…"
+                   class="ss-input pl-9" oninput="filterCards()" />
+        </div>
+        <p class="hidden text-xs text-slate-400 sm:block">
+            <span id="ss-visible-count">@total</span> of @total shown
+        </p>
+    </div>
+
+
+    <!-- AMENITY CARDS GRID -->
+    <div id="ss-amenities-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @foreach (var a in Model)
+        {
+            string icon = AmenityIcon(a.Name);
+            int bookingCount = a.Bookings?.Count ?? 0;
+
+            <div class="amenity-card ss-card flex flex-col transition hover:-translate-y-0.5 hover:shadow-md"
+                 data-search="@a.Name.ToLower()">
+
+                <div class="flex-1 p-5">
+
+                    <!-- Icon + title -->
+                    <div class="mb-4 flex items-start gap-3">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                            <i class="@icon text-xl"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="mb-0 font-bold text-slate-900">@a.Name</h3>
+                            @if (bookingCount > 0)
+                            {
+                                <p class="mb-0 mt-0.5 text-xs text-slate-400">@bookingCount booking@(bookingCount != 1 ? "s" : "") so far</p>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    @if (!string.IsNullOrWhiteSpace(a.Description))
+                    {
+                        <p class="mb-0 text-sm leading-6 text-slate-500 line-clamp-3">@a.Description</p>
+                    }
+                    else
+                    {
+                        <p class="mb-0 text-xs italic text-slate-400">No description provided.</p>
+                    }
+
+                </div>
+
+                <!-- Book button -->
+                <div class="border-t border-slate-100 p-4">
+                    <a asp-controller="Resident" asp-action="BookAmenity"
+                       asp-route-id="@a.AmenityId"
+                       class="ss-btn ss-btn-primary w-full justify-center">
+                        <i class="ri-calendar-add-line"></i>Book now
+                    </a>
+                </div>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- No results -->
+    <div id="ss-no-results" class="hidden ss-card mt-4">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-400"><i class="ri-search-line"></i></div>
+            <h3 class="text-base font-semibold text-slate-700">No amenities match your search</h3>
+        </div>
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        function filterCards() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const cards = document.querySelectorAll('.amenity-card');
+            let visible = 0;
+            cards.forEach(card => {
+                const show = !q || (card.dataset.search || '').includes(q);
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+            const noResults = document.getElementById('ss-no-results');
+            if (noResults) noResults.classList.toggle('hidden', visible > 0);
+        }
+    </script>
+    <style>
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+}

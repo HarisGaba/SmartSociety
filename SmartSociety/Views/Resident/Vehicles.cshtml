@@ -1,0 +1,168 @@
+﻿@model List<SmartSociety.Models.Vehicle>
+
+@{
+    ViewData["Title"] = "My Vehicles";
+    Layout = "_ResidentLayout";
+    int total = Model.Count;
+    int cars = Model.Count(v => v.VehicleType == "Car");
+    int bikes = Model.Count(v => v.VehicleType == "Motorcycle");
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">My Vehicles</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total vehicle@(total != 1 ? "s" : "") registered · @cars car@(cars != 1 ? "s" : "") · @bikes motorcycle@(bikes != 1 ? "s" : "")
+        </p>
+    </div>
+    <a asp-controller="Resident" asp-action="AddVehicle" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Add vehicle
+    </a>
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-cyan-50 text-cyan-500">
+                <i class="ri-car-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No vehicles registered</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Register your vehicle for society gate records.</p>
+            <a asp-controller="Resident" asp-action="AddVehicle" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Add first vehicle
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @foreach (var v in Model)
+        {
+            string typeIcon = v.VehicleType == "Car" ? "ri-car-line" : v.VehicleType == "Motorcycle" ? "ri-motorbike-line" : "ri-truck-line";
+            string typeBg = v.VehicleType == "Car" ? "bg-blue-50 text-blue-600" : v.VehicleType == "Motorcycle" ? "bg-violet-50 text-violet-600" : "bg-slate-100 text-slate-500";
+
+            string colorHex = v.Color?.ToLower() switch
+            {
+                "white" => "#ffffff",
+                "black" => "#1e293b",
+                "silver" => "#94a3b8",
+                "grey" or "gray" => "#64748b",
+                "red" => "#ef4444",
+                "blue" => "#3b82f6",
+                "green" => "#22c55e",
+                "yellow" => "#eab308",
+                "orange" => "#f97316",
+                "maroon" => "#7f1d1d",
+                "brown" => "#92400e",
+                _ => "#e2e8f0"
+            };
+
+            <div class="ss-card flex flex-col transition hover:-translate-y-0.5 hover:shadow-md">
+
+                <!-- Card top -->
+                <div class="p-5">
+
+                    <div class="mb-4 flex items-start gap-3">
+                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl @typeBg">
+                            <i class="@typeIcon text-xl"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="mb-0 font-bold text-slate-900">@v.Make @v.Model</p>
+                            <p class="mb-0 text-xs text-slate-400">Vehicle #@v.VehicleId</p>
+                        </div>
+                        <span class="ss-badge @(v.VehicleType == "Car" ? "ss-badge-blue" : v.VehicleType == "Motorcycle" ? "ss-badge-purple" : "ss-badge-slate") shrink-0">
+                            @v.VehicleType
+                        </span>
+                    </div>
+
+                    <!-- Plate -->
+                    <div class="mb-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                        <span class="text-xs font-medium text-slate-500">Registration</span>
+                        <span class="rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-sm font-bold tracking-widest text-white">
+                            @v.RegistrationNumber
+                        </span>
+                    </div>
+
+                    <!-- Color -->
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">Color</span>
+                        <div class="flex items-center gap-2">
+                            <span class="h-3 w-3 rounded-full border border-slate-300"
+                                  style="background-color: @colorHex"></span>
+                            <span class="text-sm font-medium text-slate-700">@(v.Color ?? "Not specified")</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Card footer -->
+                <div class="mt-auto flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+
+                    <a asp-controller="Resident" asp-action="EditVehicle"
+                       asp-route-id="@v.VehicleId"
+                       class="ss-btn ss-btn-ghost ss-btn-sm flex-1 justify-center">
+                        <i class="ri-edit-line"></i>Edit
+                    </a>
+
+                    <button type="button"
+                            onclick="openDeleteModal(@v.VehicleId, '@v.Make @v.Model', '@v.RegistrationNumber')"
+                            class="ss-btn ss-btn-sm flex-1 justify-center border border-red-200 bg-red-50 text-red-600 hover:bg-red-100">
+                        <i class="ri-delete-bin-line"></i>Remove
+                    </button>
+
+                </div>
+
+            </div>
+        }
+
+    </div>
+}
+
+
+<!-- DELETE MODAL -->
+<div id="ss-delete-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+     onclick="if(event.target===this) closeDeleteModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl">
+        <div class="p-6">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <i class="ri-delete-bin-line text-xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Remove vehicle?</h3>
+            <p class="mt-1 text-sm text-slate-500" id="ss-modal-desc">This cannot be undone.</p>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+            <button type="button" onclick="closeDeleteModal()" class="ss-btn ss-btn-ghost">Cancel</button>
+            <form id="ss-delete-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ss-btn ss-btn-danger">
+                    <i class="ri-delete-bin-line"></i>Remove
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        function openDeleteModal(id, name, plate) {
+            document.getElementById('ss-delete-form').action = '/Resident/DeleteVehicle/' + id;
+            document.getElementById('ss-modal-desc').textContent =
+                'Remove ' + name + ' (' + plate + ')? This action cannot be undone.';
+            document.getElementById('ss-delete-modal').classList.replace('hidden', 'flex');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeDeleteModal() {
+            document.getElementById('ss-delete-modal').classList.replace('flex', 'hidden');
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDeleteModal(); });
+    </script>
+}

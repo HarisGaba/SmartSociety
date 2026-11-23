@@ -1,0 +1,103 @@
+﻿@{
+    ViewData["Title"] = "Create Notice";
+    Layout = "_AdminLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Create Notice</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Publish a new announcement to all residents.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Notices" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to notices
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                    <i class="ri-megaphone-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Notice Details</h2>
+                    <p class="mb-0 text-xs text-slate-500">Published notices are visible to all residents</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateNotice" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <!-- Title -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Title</label>
+                        <span class="text-xs text-slate-400"><span id="title-count">0</span>/100</span>
+                    </div>
+                    <div class="relative">
+                        <i class="ri-file-text-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" name="title" id="title-input"
+                               placeholder="e.g. Water Supply Interruption – Block A"
+                               required maxlength="100"
+                               class="ss-input pl-10"
+                               oninput="document.getElementById('title-count').textContent = this.value.length" />
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Content</label>
+                        <span class="text-xs text-slate-400"><span id="desc-count">0</span>/1000</span>
+                    </div>
+                    <textarea name="description" id="desc-input" rows="7"
+                              placeholder="Write the full announcement here…"
+                              required maxlength="1000"
+                              class="ss-textarea"
+                              oninput="document.getElementById('desc-count').textContent = this.value.length"></textarea>
+                    <p class="mt-1.5 text-xs text-slate-400">Be clear and concise. Residents will see this on their dashboard.</p>
+                </div>
+
+                <!-- Published toggle -->
+                <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-4">
+                    <div>
+                        <p class="mb-0 text-sm font-semibold text-slate-800">Publish immediately</p>
+                        <p class="mb-0 mt-0.5 text-xs text-slate-500">Enable to make this notice visible to residents right away</p>
+                    </div>
+                    <label class="relative inline-flex cursor-pointer items-center">
+                        <input type="checkbox" name="isPublished" value="true" id="publish-toggle" class="sr-only peer" checked />
+                        <div class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-blue-600
+                        after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition
+                        peer-checked:after:translate-x-5"></div>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-send-plane-line"></i>Publish notice
+                </button>
+                <a asp-controller="Admin" asp-action="Notices" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

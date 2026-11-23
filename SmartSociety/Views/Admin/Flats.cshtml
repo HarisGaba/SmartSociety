@@ -1,0 +1,458 @@
+﻿@model IEnumerable<SmartSociety.Models.Flat>
+
+@{
+    ViewData["Title"] = "Flats";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count();
+    int vacant = Model.Count(f => f.OccupancyType == "Vacant");
+    int owner = Model.Count(f => f.OccupancyType == "Owner");
+    int rented = Model.Count(f => f.OccupancyType == "Rented");
+    int other = total - vacant - owner - rented;
+
+    var blocks = Model.Select(f => f.BlockName).Distinct().OrderBy(b => b).ToList();
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Flats</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total flat@(total != 1 ? "s" : "") across @blocks.Count block@(blocks.Count != 1 ? "s" : "")
+        </p>
+    </div>
+
+    <a asp-controller="Admin" asp-action="CreateFlat"
+       class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Add flat
+    </a>
+
+</div>
+
+
+<!-- ============================================================
+     ERROR TOAST (server-side)
+     ============================================================ -->
+@if (TempData["Error"] != null)
+{
+    <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <i class="ri-building-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+        <span class="text-sm font-bold text-slate-900">@vacant</span>
+        <span class="text-xs text-slate-500">Vacant</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span class="text-sm font-bold text-slate-900">@owner</span>
+        <span class="text-xs text-slate-500">Owner-occupied</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+        <span class="text-sm font-bold text-slate-900">@rented</span>
+        <span class="text-xs text-slate-500">Rented</span>
+    </div>
+
+    @if (blocks.Count > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <i class="ri-layout-column-line text-sm"></i>
+            </div>
+            <span class="text-sm font-bold text-slate-900">@blocks.Count</span>
+            <span class="text-xs text-slate-500">Block@(blocks.Count != 1 ? "s" : "")</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-indigo-50 text-indigo-500">
+                <i class="ri-building-2-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No flats added yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Add your first flat to get started.</p>
+            <a asp-controller="Admin" asp-action="CreateFlat"
+               class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Add first flat
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <!-- Search -->
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text"
+                   id="ss-search"
+                   placeholder="Search block, flat number…"
+                   class="ss-input pl-9"
+                   oninput="filterTable()" />
+        </div>
+
+        <!-- Filter chips -->
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Vacant')" id="f-Vacant" class="ss-filter-btn">Vacant</button>
+            <button onclick="setFilter('Owner')" id="f-Owner" class="ss-filter-btn">Owner</button>
+            <button onclick="setFilter('Rented')" id="f-Rented" class="ss-filter-btn">Rented</button>
+
+            @if (blocks.Count > 1)
+            {
+                <span class="mx-1 hidden h-4 w-px bg-slate-300 sm:block"></span>
+                @foreach (var b in blocks)
+                {
+                    <button onclick="setBlock('@b')" id="b-@b.Replace(" ", "-")" class="ss-filter-btn ss-block-btn">
+                        <i class="ri-building-4-line mr-1"></i>@b
+                    </button>
+                }
+                <button onclick="setBlock('all')" id="b-all" class="ss-filter-btn" style="display:none">
+                    All blocks
+                </button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-flats-table">
+
+                <thead>
+                    <tr>
+                        <th>Flat</th>
+                        <th>Block</th>
+                        <th>Residents</th>
+                        <th>Occupancy</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var flat in Model)
+                    {
+                        int resCount = flat.Residents?.Count ?? 0;
+
+                        <tr data-search="@((flat.BlockName + " " + flat.FlatNumber + " " + flat.OccupancyType).ToLower())"
+                            data-occupancy="@flat.OccupancyType"
+                            data-block="@flat.BlockName">
+
+                            <!-- Flat -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-semibold text-xs">
+                                        @flat.FlatNumber
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">
+                                            Flat @flat.FlatNumber
+                                        </p>
+                                        <p class="mb-0 text-xs text-slate-400">ID #@flat.FlatId</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Block -->
+                            <td>
+                                <span class="ss-badge ss-badge-blue">
+                                    <i class="ri-building-4-line"></i>@flat.BlockName
+                                </span>
+                            </td>
+
+                            <!-- Residents count -->
+                            <td>
+                                @if (resCount > 0)
+                                {
+                                    <span class="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                                        <i class="ri-group-line text-slate-400"></i>
+                                        @resCount resident@(resCount != 1 ? "s" : "")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">No residents</span>
+                                }
+                            </td>
+
+                            <!-- Occupancy -->
+                            <td>
+                                @if (flat.OccupancyType == "Vacant")
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Vacant
+                                    </span>
+                                }
+                                else if (flat.OccupancyType == "Owner")
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Owner
+                                    </span>
+                                }
+                                else if (flat.OccupancyType == "Rented")
+                                {
+                                    <span class="ss-badge ss-badge-amber">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>Rented
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-blue">@flat.OccupancyType</span>
+                                }
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-right">
+                                <div class="flex items-center justify-end gap-2">
+
+                                    <a asp-controller="Admin"
+                                       asp-action="EditFlat"
+                                       asp-route-id="@flat.FlatId"
+                                       class="ss-btn ss-btn-ghost ss-btn-sm"
+                                       title="Edit flat">
+                                        <i class="ri-edit-line"></i>
+                                        <span class="hidden sm:inline">Edit</span>
+                                    </a>
+
+                                    <button type="button"
+                                            onclick="openDeleteModal(@flat.FlatId, '@flat.BlockName', '@flat.FlatNumber', @resCount)"
+                                            class="ss-btn ss-btn-sm text-red-600 border border-red-200 bg-red-50 hover:bg-red-100"
+                                            title="Delete flat">
+                                        <i class="ri-delete-bin-line"></i>
+                                        <span class="hidden sm:inline">Delete</span>
+                                    </button>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> flats
+            </p>
+            <p class="text-xs text-slate-400">@vacant vacant · @owner owner · @rented rented</p>
+        </div>
+
+    </div>
+}
+
+
+<!-- ============================================================
+     DELETE CONFIRMATION MODAL
+     ============================================================ -->
+<div id="ss-delete-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+     onclick="if(event.target===this) closeDeleteModal()">
+
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl">
+
+        <div class="p-6">
+
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <i class="ri-delete-bin-line text-xl"></i>
+            </div>
+
+            <h3 class="text-base font-bold text-slate-900">Delete flat?</h3>
+            <p class="mt-1 text-sm text-slate-500" id="ss-modal-desc">
+                This action cannot be undone.
+            </p>
+
+            <div id="ss-modal-warning"
+                 class="mt-3 hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                <i class="ri-alert-line mr-1"></i>
+                This flat has residents assigned. You must unassign them before deleting.
+            </div>
+
+        </div>
+
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+
+            <button type="button" onclick="closeDeleteModal()"
+                    class="ss-btn ss-btn-ghost">
+                Cancel
+            </button>
+
+            <form id="ss-delete-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" id="ss-delete-confirm"
+                        class="ss-btn ss-btn-danger">
+                    <i class="ri-delete-bin-line"></i>Delete
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+    <script>
+        // ----------------------------------------------------------
+        // Filter state
+        // ----------------------------------------------------------
+        let activeFilter = 'all';
+        let activeBlock = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn:not(.ss-block-btn)').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function setBlock(val) {
+            activeBlock = val;
+
+            // Update block button styles
+            document.querySelectorAll('.ss-block-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const allBtn = document.getElementById('b-all');
+
+            if (val === 'all') {
+                if (allBtn) { allBtn.style.display = 'none'; }
+            } else {
+                const btn = document.getElementById('b-' + val.replace(/ /g, '-'));
+                if (btn) btn.classList.add('ss-filter-active');
+                if (allBtn) { allBtn.style.display = ''; }
+            }
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = document.getElementById('ss-search').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-flats-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const occupancy = row.dataset.occupancy || '';
+                const block = row.dataset.block || '';
+
+                const matchSearch = !q || searchText.includes(q);
+                const matchFilter = activeFilter === 'all' || occupancy === activeFilter;
+                const matchBlock = activeBlock === 'all' || block === activeBlock;
+
+                const show = matchSearch && matchFilter && matchBlock;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+
+        // ----------------------------------------------------------
+        // Delete modal
+        // ----------------------------------------------------------
+        function openDeleteModal(id, block, number, resCount) {
+            const form = document.getElementById('ss-delete-form');
+            const desc = document.getElementById('ss-modal-desc');
+            const warning = document.getElementById('ss-modal-warning');
+            const confirm = document.getElementById('ss-delete-confirm');
+
+            form.action = '/Admin/DeleteFlat/' + id;
+            desc.textContent = 'You are about to delete flat ' + number + ' in Block ' + block + '.';
+
+            if (resCount > 0) {
+                warning.classList.remove('hidden');
+                confirm.disabled = true;
+                confirm.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                warning.classList.add('hidden');
+                confirm.disabled = false;
+                confirm.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            document.getElementById('ss-delete-modal').classList.remove('hidden');
+            document.getElementById('ss-delete-modal').classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('ss-delete-modal').classList.add('hidden');
+            document.getElementById('ss-delete-modal').classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeDeleteModal();
+        });
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

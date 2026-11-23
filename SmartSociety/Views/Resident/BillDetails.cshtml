@@ -1,0 +1,142 @@
+﻿@model SmartSociety.Models.MaintenanceBill
+
+@{
+    ViewData["Title"] = "Bill Details";
+    Layout = "_ResidentLayout";
+    bool isOverdue = Model.PaymentStatus != "Paid" && Model.DueDate < DateTime.Today;
+    bool isDueToday = Model.PaymentStatus != "Paid" && Model.DueDate.Date == DateTime.Today;
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Bill Details</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Maintenance bill #@Model.BillId</p>
+        </div>
+        <a asp-controller="Resident" asp-action="MaintenanceBills" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to bills
+        </a>
+    </div>
+
+    @if (isOverdue)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>This bill is <strong>overdue</strong>. Due date was @Model.DueDate.ToString("dd MMM yyyy"). Please pay immediately.</span>
+        </div>
+    }
+    else if (isDueToday)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+            <i class="ri-alarm-warning-line mt-0.5 shrink-0 text-lg text-amber-500"></i>
+            <span>This bill is <strong>due today</strong>. Pay before midnight to avoid overdue status.</span>
+        </div>
+    }
+
+    <!-- Summary pills -->
+    <div class="mb-5 grid grid-cols-3 gap-3">
+        <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-center">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Bill ID</p>
+            <p class="text-lg font-bold text-slate-900">#@Model.BillId</p>
+        </div>
+        <div class="flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm text-center">
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total</p>
+            <p class="text-lg font-bold text-emerald-800">Rs. @Model.AmountDue.ToString("N0")</p>
+        </div>
+        <div class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            @if (Model.PaymentStatus == "Paid")
+            {
+                <span class="ss-badge ss-badge-green"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Paid</span>
+            }
+            else
+            {
+                <span class="ss-badge @(isOverdue ? "ss-badge-red" : "ss-badge-amber")">
+                    <span class="h-1.5 w-1.5 rounded-full @(isOverdue ? "bg-red-500" : "bg-amber-400")"></span>
+                    @(isOverdue ? "Overdue" : Model.PaymentStatus)
+                </span>
+            }
+        </div>
+    </div>
+
+    <!-- Breakdown card -->
+    <div class="ss-card mb-5">
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <i class="ri-file-list-3-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Charges Breakdown</h2>
+                    <p class="mb-0 text-xs text-slate-500">Due @Model.DueDate.ToString("dd MMM yyyy")</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><i class="ri-drop-line"></i></div>
+                    <span class="text-sm font-medium text-slate-700">Water Charges</span>
+                </div>
+                <span class="text-sm font-semibold text-slate-900">Rs. @Model.WaterCharges.ToString("N2")</span>
+            </div>
+
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600"><i class="ri-shield-check-line"></i></div>
+                    <span class="text-sm font-medium text-slate-700">Security Charges</span>
+                </div>
+                <span class="text-sm font-semibold text-slate-900">Rs. @Model.SecurityCharges.ToString("N2")</span>
+            </div>
+
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><i class="ri-tools-line"></i></div>
+                    <span class="text-sm font-medium text-slate-700">Repair Charges</span>
+                </div>
+                <span class="text-sm font-semibold text-slate-900">Rs. @Model.RepairCharges.ToString("N2")</span>
+            </div>
+
+            <div class="flex items-center justify-between bg-emerald-50 px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600"><i class="ri-money-dollar-circle-line"></i></div>
+                    <span class="text-sm font-bold text-emerald-800">Total Amount Due</span>
+                </div>
+                <span class="text-lg font-bold text-emerald-900">Rs. @Model.AmountDue.ToString("N2")</span>
+            </div>
+
+        </div>
+
+        @if (Model.PaymentStatus != "Paid")
+        {
+            <div class="flex flex-col gap-3 p-5 border-t border-slate-100 sm:flex-row">
+                <a asp-controller="Resident" asp-action="PayBill" asp-route-id="@Model.BillId"
+                   class="ss-btn flex-1 justify-center bg-emerald-600 text-white hover:bg-emerald-700">
+                    <i class="ri-bank-card-line text-lg"></i>Pay Rs. @Model.AmountDue.ToString("N0") now
+                </a>
+                <a asp-controller="Resident" asp-action="DownloadReceipt" asp-route-id="@Model.BillId"
+                   class="ss-btn ss-btn-ghost justify-center">
+                    <i class="ri-file-download-line"></i>
+                    <span class="hidden sm:inline">Download PDF</span>
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 border-t border-slate-100">
+                <div class="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 mb-3">
+                    <i class="ri-checkbox-circle-line text-emerald-600 text-lg"></i>
+                    <span class="text-sm font-semibold text-emerald-700">This bill has been paid. Thank you!</span>
+                </div>
+                <a asp-controller="Resident" asp-action="DownloadReceipt" asp-route-id="@Model.BillId"
+                   class="ss-btn ss-btn-ghost w-full justify-center">
+                    <i class="ri-file-download-line"></i>Download PDF receipt
+                </a>
+            </div>
+        }
+
+    </div>
+
+</div>

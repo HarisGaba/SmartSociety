@@ -1,0 +1,437 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+    var heroUrl = Url.Content("~/images/hero-society.webp");
+}
+
+
+<!-- ============================================================
+     HERO SECTION
+     ============================================================ -->
+<section class="relative overflow-hidden bg-slate-950 px-6 py-24 lg:py-36">
+
+    <!-- Apartment complex illustration -->
+    <div class="absolute inset-0 bg-cover bg-center" style="background-image:url('@heroUrl')"></div>
+    <!-- Readability overlays -->
+    <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-slate-950/15"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30"></div>
+
+    <div class="relative mx-auto max-w-7xl">
+        <div class="grid items-center gap-12 lg:grid-cols-2">
+
+            <!-- Left -->
+            <div>
+                <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm font-semibold text-blue-300">
+                    <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span>
+                    Smart community management platform
+                </div>
+
+                <h1 class="text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+                    A smarter way to<br />
+                    <span class="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+                        manage your society.
+                    </span>
+                </h1>
+
+                <p class="mt-6 max-w-xl text-lg leading-8 text-slate-400">
+                    SmartSociety connects residents, administration, security guards and
+                    maintenance staff in one unified platform — built for modern housing societies.
+                </p>
+
+                <div class="mt-8 flex flex-wrap gap-4">
+                    <a asp-controller="Account" asp-action="Register"
+                       class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition hover:bg-blue-500 hover:text-white no-underline">
+                        Get started free
+                        <i class="ri-arrow-right-line"></i>
+                    </a>
+                    <a asp-controller="Account" asp-action="Login"
+                       class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20 hover:text-white no-underline">
+                        <i class="ri-login-box-line"></i>
+                        Sign in
+                    </a>
+                </div>
+
+                <!-- Trust badges -->
+                <div class="mt-10 flex flex-wrap gap-6 text-sm text-slate-400">
+                    <span class="flex items-center gap-2">
+                        <i class="ri-shield-check-line text-emerald-400"></i>Role-based security
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <i class="ri-smartphone-line text-blue-400"></i>Fully responsive
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <i class="ri-community-line text-violet-400"></i>Community focused
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right — Dashboard preview card -->
+            <div class="flex justify-center lg:justify-end">
+                <div class="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl backdrop-blur-sm">
+
+                    <!-- Fake header -->
+                    <div class="mb-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
+                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                            <i class="ri-building-4-line text-lg"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="mb-0 text-sm font-bold text-white">SmartSociety</p>
+                            <p class="mb-0 text-xs text-slate-400">Community dashboard</p>
+                        </div>
+                        <span class="flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2 py-1 text-xs font-semibold text-emerald-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Demo
+                        </span>
+                    </div>
+
+                    <!-- Stats grid -->
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        @foreach (var stat in new[] {
+                            ("Residents","124","ri-group-line","bg-blue-500/20 text-blue-400"),
+                            ("Flats","68","ri-building-line","bg-violet-500/20 text-violet-400"),
+                            ("Active passes","8","ri-key-line","bg-emerald-500/20 text-emerald-400"),
+                            ("Open complaints","3","ri-customer-service-2-line","bg-amber-500/20 text-amber-400")
+                        })
+                        {
+                            <div class="rounded-xl border border-white/10 bg-white/5 p-4">
+                                <div class="flex h-8 w-8 items-center justify-center rounded-lg @stat.Item4 mb-3">
+                                    <i class="@stat.Item3 text-sm"></i>
+                                </div>
+                                <p class="mb-0 text-xl font-bold text-white">@stat.Item2</p>
+                                <p class="mb-0 text-xs text-slate-400">@stat.Item1</p>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Recent activity -->
+                    <div class="space-y-2">
+                        @foreach (var item in new[] {
+                            ("Visitor pass issued — Flat A-12","2m ago","ri-user-received-line","text-violet-400"),
+                            ("Bill paid — Block B Flat 4","15m ago","ri-checkbox-circle-line","text-emerald-400"),
+                            ("Complaint resolved — Plumbing","1h ago","ri-tools-line","text-amber-400")
+                        })
+                        {
+                            <div class="flex items-center gap-3 rounded-lg border border-white/5 bg-white/5 px-3 py-2">
+                                <i class="@item.Item3 @item.Item4 shrink-0 text-sm"></i>
+                                <p class="mb-0 flex-1 truncate text-xs text-slate-300">@item.Item1</p>
+                                <span class="shrink-0 text-xs text-slate-500">@item.Item2</span>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ============================================================
+     AMENITIES GALLERY
+     ============================================================ -->
+<section id="amenities" class="bg-white px-6 py-20">
+    <div class="mx-auto max-w-7xl">
+
+        <div class="mb-12 text-center">
+            <p class="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">Amenities &amp; community</p>
+            <h2 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Every facility, one tap to book</h2>
+            <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-500">
+                Residents browse and reserve society facilities from their phone, while the office stays in full
+                control of availability, bookings and security.
+            </p>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach (var a in new[] {
+                ("amenity-pool",       "Swimming Pool",   "Reserve slots, avoid the rush.",          "ri-drop-line",          "Bookable"),
+                ("amenity-gym",        "Fitness Centre",  "Plan your workout, book your hour.",      "ri-run-line",           "Bookable"),
+                ("amenity-clubhouse",  "Clubhouse",       "Host events and gatherings with ease.",   "ri-goblet-line",        "Bookable"),
+                ("amenity-garden",     "Gardens & Park",  "Green spaces for the whole community.",   "ri-plant-line",         "Open to all"),
+                ("amenity-security",   "Secure Gate",     "QR gate passes and live gate logs.",      "ri-shield-check-line",  "24/7 security"),
+                ("amenity-playground", "Kids' Play Area", "A safe, bright space for children.",      "ri-gamepad-line",       "Open to all")
+            })
+            {
+                var imgSrc = Url.Content($"~/images/{a.Item1}.webp");
+                <article class="group relative overflow-hidden rounded-3xl bg-slate-900 shadow-lg ring-1 ring-slate-200">
+                    <img src="@imgSrc" alt="@a.Item2" loading="lazy"
+                         class="h-72 w-full object-cover transition duration-700 group-hover:scale-110" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-transparent"></div>
+                    <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-800 shadow backdrop-blur">
+                        <i class="@a.Item4 text-blue-600"></i>@a.Item5
+                    </span>
+                    <div class="absolute inset-x-0 bottom-0 p-5">
+                        <h3 class="mb-0 text-lg font-bold text-white">@a.Item2</h3>
+                        <p class="mb-0 mt-1 text-sm text-slate-200">@a.Item3</p>
+                    </div>
+                </article>
+            }
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     ROLE SHOWCASE
+     ============================================================ -->
+<section class="border-b border-slate-200 bg-white px-6 py-20">
+    <div class="mx-auto max-w-7xl">
+
+        <div class="mb-12 text-center">
+            <p class="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">Built for everyone</p>
+            <h2 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">One platform, four roles</h2>
+            <p class="mx-auto mt-4 max-w-xl text-base text-slate-500">
+                Each role gets a tailored portal with exactly the tools they need — nothing more, nothing less.
+            </p>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
+            <div class="group flex flex-col gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-6 transition hover:-translate-y-1 hover:shadow-lg">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                    <i class="ri-admin-line text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900">Admin</h3>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">Full control — residents, flats, billing, staff, community and emergency management.</p>
+                </div>
+                <ul class="mt-auto space-y-1.5 text-xs text-slate-500">
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-blue-500"></i>Resident & flat management</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-blue-500"></i>Maintenance billing</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-blue-500"></i>Complaint assignment</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-blue-500"></i>Emergency alerts</li>
+                </ul>
+            </div>
+
+            <div class="group flex flex-col gap-4 rounded-2xl border border-violet-200 bg-violet-50 p-6 transition hover:-translate-y-1 hover:shadow-lg">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-600 text-white">
+                    <i class="ri-user-line text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900">Resident</h3>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">Personal portal for managing daily needs, visitors, bills, complaints and bookings.</p>
+                </div>
+                <ul class="mt-auto space-y-1.5 text-xs text-slate-500">
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-violet-500"></i>Gate pass for visitors</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-violet-500"></i>Bill payment</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-violet-500"></i>File complaints</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-violet-500"></i>Book amenities</li>
+                </ul>
+            </div>
+
+            <div class="group flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-6 transition hover:-translate-y-1 hover:shadow-lg">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-white">
+                    <i class="ri-shield-user-line text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900">Guard</h3>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">Gate operations — verify visitor passes, record entries and track who is inside.</p>
+                </div>
+                <ul class="mt-auto space-y-1.5 text-xs text-slate-500">
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-slate-500"></i>Gate pass verification</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-slate-500"></i>Entry / exit logging</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-slate-500"></i>Live visitor tracking</li>
+                </ul>
+            </div>
+
+            <div class="group flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 transition hover:-translate-y-1 hover:shadow-lg">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+                    <i class="ri-tools-line text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900">Maintenance</h3>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">Work queue for assigned complaints — update status as issues are resolved.</p>
+                </div>
+                <ul class="mt-auto space-y-1.5 text-xs text-slate-500">
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-emerald-500"></i>View assigned complaints</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-emerald-500"></i>Update progress status</li>
+                    <li class="flex items-center gap-2"><i class="ri-check-line text-emerald-500"></i>Mark issues resolved</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FEATURES SECTION
+     ============================================================ -->
+<section id="features" class="bg-slate-50 px-6 py-20">
+    <div class="mx-auto max-w-7xl">
+
+        <div class="mb-12 text-center">
+            <p class="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">Everything you need</p>
+            <h2 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Powerful features, simple interface</h2>
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach (var feat in new[] {
+                ("Visitor Gate Passes","Residents generate unique pass codes for visitors. Guards scan and verify at the gate.","ri-key-line","bg-violet-50 text-violet-600"),
+                ("Maintenance Billing","Generate itemised bills per flat with water, security and repair charges. Track payment status in real time.","ri-bill-line","bg-emerald-50 text-emerald-600"),
+                ("Complaint Tracking","Residents file complaints by category. Admin assigns to staff. Status updates flow back to the resident.","ri-customer-service-2-line","bg-amber-50 text-amber-600"),
+                ("Amenity Bookings","Residents browse and book society facilities. Admins manage availability and confirm bookings.","ri-community-line","bg-teal-50 text-teal-600"),
+                ("Community Notices & Polls","Admin publishes announcements and polls. Residents vote and stay informed through their portal.","ri-megaphone-line","bg-sky-50 text-sky-600"),
+                ("Emergency System","Broadcast urgent alerts society-wide instantly. Maintain a directory of emergency contacts for residents.","ri-alarm-warning-line","bg-red-50 text-red-600")
+            })
+            {
+                <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl @feat.Item4">
+                        <i class="@feat.Item3 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900">@feat.Item1</h3>
+                        <p class="mt-1 text-sm leading-6 text-slate-500">@feat.Item2</p>
+                    </div>
+                </div>
+            }
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     STATS BAR
+     ============================================================ -->
+<section class="border-y border-slate-200 bg-white px-6 py-12">
+    <div class="mx-auto max-w-5xl">
+        <div class="grid grid-cols-2 gap-8 text-center lg:grid-cols-4">
+            @foreach (var s in new[] {
+                ("4","User roles","ri-group-line","text-blue-600"),
+                ("14+","Admin modules","ri-layout-grid-line","text-violet-600"),
+                ("100%","Mobile responsive","ri-smartphone-line","text-emerald-600"),
+                ("24/7","Emergency alerts","ri-alarm-warning-line","text-amber-600")
+            })
+            {
+                <div>
+                    <i class="@s.Item3 @s.Item4 mb-2 text-2xl"></i>
+                    <p class="text-3xl font-bold text-slate-900">@s.Item1</p>
+                    <p class="mt-1 text-sm text-slate-500">@s.Item2</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     ABOUT SECTION
+     ============================================================ -->
+<section id="about" class="bg-slate-50 px-6 py-20">
+    <div class="mx-auto max-w-7xl">
+        <div class="grid items-center gap-12 lg:grid-cols-2">
+
+            <div>
+                <p class="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">About SmartSociety</p>
+                <h2 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                    Built for housing societies that want to run smarter.
+                </h2>
+                <p class="mt-5 text-base leading-8 text-slate-500">
+                    SmartSociety is a full-stack management platform for residential societies. It replaces
+                    paper registers, WhatsApp groups and manual billing with a single, structured system
+                    accessible by every stakeholder — from the resident to the gate guard.
+                </p>
+                <p class="mt-4 text-base leading-8 text-slate-500">
+                    Built on ASP.NET Core with role-based access control, every user sees only what they
+                    need — keeping the platform simple, fast and secure.
+                </p>
+                <div class="mt-8">
+                    <a asp-controller="Account" asp-action="Register"
+                       class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white no-underline transition hover:bg-blue-700 hover:text-white">
+                        Register your society
+                        <i class="ri-arrow-right-line"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Society image with floating chips -->
+            <div class="relative">
+                <div class="overflow-hidden rounded-3xl shadow-2xl ring-1 ring-slate-200">
+                    <img src="~/images/society-day.webp" alt="Modern residential society with landscaped grounds" loading="lazy"
+                         class="h-[420px] w-full object-cover sm:h-[500px]" />
+                </div>
+                <div class="absolute -left-3 bottom-8 hidden items-center gap-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-100 sm:flex">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><i class="ri-bank-card-line text-lg"></i></span>
+                    <span class="text-sm"><strong class="block text-slate-900">Bill paid</strong><span class="text-slate-500">Block B &middot; Flat 4</span></span>
+                </div>
+                <div class="absolute -right-3 top-8 hidden items-center gap-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-100 sm:flex">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><i class="ri-qr-code-line text-lg"></i></span>
+                    <span class="text-sm"><strong class="block text-slate-900">Gate pass issued</strong><span class="text-slate-500">Valid for 2 hours</span></span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Feature cards -->
+        <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach (var card in new[] {
+                    ("Secure","Role-based access. Guards see only gates. Residents see only their own data.","ri-shield-check-line","bg-blue-50 text-blue-600"),
+                    ("Real-time","Live dashboard stats. Emergency alerts broadcast instantly.","ri-pulse-line","bg-emerald-50 text-emerald-600"),
+                    ("Complete","From billing to bookings — every society workflow in one place.","ri-checkbox-circle-line","bg-violet-50 text-violet-600"),
+                    ("Responsive","Works on any device — desktop, tablet or phone.","ri-smartphone-line","bg-amber-50 text-amber-600")
+                })
+            {
+                <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl @card.Item4">
+                        <i class="@card.Item3 text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-slate-900">@card.Item1</p>
+                        <p class="mt-1 text-xs leading-5 text-slate-500">@card.Item2</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     CTA SECTION
+     ============================================================ -->
+<section class="bg-gradient-to-br from-blue-600 to-blue-700 px-6 py-20">
+    <div class="mx-auto max-w-3xl text-center">
+        <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Ready to modernise your society?
+        </h2>
+        <p class="mx-auto mt-4 max-w-xl text-base leading-8 text-blue-100">
+            Join SmartSociety today and give your residents, guards and maintenance team the tools they need.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-4">
+            <a asp-controller="Account" asp-action="Register"
+               class="inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3 text-sm font-bold text-blue-700 shadow-sm no-underline transition hover:bg-blue-50">
+                <i class="ri-user-add-line"></i>Get started — it's free
+            </a>
+            <a asp-controller="Account" asp-action="Login"
+               class="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-8 py-3 text-sm font-bold text-white no-underline transition hover:bg-white/20">
+                <i class="ri-login-box-line"></i>Sign in
+            </a>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     CONTACT SECTION
+     ============================================================ -->
+<section id="contact" class="bg-white px-6 py-20">
+    <div class="mx-auto max-w-xl text-center">
+        <p class="mb-2 text-xs font-bold uppercase tracking-widest text-blue-600">Get in touch</p>
+        <h2 class="text-3xl font-bold tracking-tight text-slate-900">Contact us</h2>
+        <p class="mx-auto mt-4 text-base text-slate-500">
+            Have a question about SmartSociety? Reach out and we'll get back to you.
+        </p>
+        <div class="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            <a href="mailto:info@smartsociety.pk"
+               class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-6 py-3 text-sm font-semibold text-slate-700 no-underline transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
+                <i class="ri-mail-line text-blue-500"></i>info@smartsociety.pk
+            </a>
+            <a href="tel:+92300000000"
+               class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-6 py-3 text-sm font-semibold text-slate-700 no-underline transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
+                <i class="ri-phone-line text-blue-500"></i>+92 300 000 0000
+            </a>
+        </div>
+    </div>
+</section>

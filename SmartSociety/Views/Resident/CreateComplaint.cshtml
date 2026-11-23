@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "File Complaint";
+    Layout = "_ResidentLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">File a Complaint</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Report an issue to society management.</p>
+        </div>
+        <a asp-controller="Resident" asp-action="Complaints" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>My complaints
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <i class="ri-file-warning-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Complaint Details</h2>
+                    <p class="mb-0 text-xs text-slate-500">Describe your issue clearly for a faster response</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Resident" asp-action="CreateComplaint"
+              method="post" enctype="multipart/form-data" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <!-- Category -->
+                <div>
+                    <label class="ss-label">Complaint Category</label>
+                    <select name="category" required class="ss-select" onchange="updateCategoryIcon(this.value)">
+                        <option value="">— Select category —</option>
+                        <option value="Electrical">⚡ Electrical</option>
+                        <option value="Plumbing">💧 Plumbing</option>
+                        <option value="Maintenance">🔧 Maintenance</option>
+                        <option value="Security">🛡️ Security</option>
+                        <option value="Cleanliness">🧹 Cleanliness</option>
+                        <option value="Noise">🔊 Noise</option>
+                        <option value="Lift">🛗 Lift / Elevator</option>
+                        <option value="Parking">🚗 Parking</option>
+                        <option value="Other">📋 Other</option>
+                    </select>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Description</label>
+                        <span class="text-xs text-slate-400"><span id="char-count">0</span>/500</span>
+                    </div>
+                    <textarea name="description" id="description" rows="5"
+                              placeholder="Describe the issue in detail — location, when it started, how it affects you…"
+                              required maxlength="500"
+                              class="ss-textarea"
+                              oninput="document.getElementById('char-count').textContent = this.value.length"></textarea>
+                    <p class="mt-1.5 text-xs text-slate-400">Be specific so maintenance staff can address it quickly.</p>
+                </div>
+
+                <!-- Photo upload -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Photo</label>
+                        <span class="text-xs text-slate-400">Optional</span>
+                    </div>
+
+                    <!-- Drop zone -->
+                    <div id="drop-zone"
+                         class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer"
+                         onclick="document.getElementById('photo-input').click()">
+
+                        <div id="drop-placeholder" class="flex flex-col items-center gap-2 text-center">
+                            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm">
+                                <i class="ri-image-add-line text-2xl"></i>
+                            </div>
+                            <p class="mb-0 text-sm font-medium text-slate-600">Click to upload or drag & drop</p>
+                            <p class="mb-0 text-xs text-slate-400">JPG, JPEG or PNG · Max 5 MB</p>
+                        </div>
+
+                        <!-- Preview (hidden until image selected) -->
+                        <div id="image-preview" class="hidden flex-col items-center gap-3">
+                            <img id="preview-img" src="" alt="Preview"
+                                 class="max-h-48 rounded-xl object-contain shadow-sm" />
+                            <button type="button"
+                                    onclick="event.stopPropagation(); clearPhoto()"
+                                    class="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">
+                                <i class="ri-delete-bin-line"></i>Remove photo
+                            </button>
+                        </div>
+
+                        <input type="file" id="photo-input" name="photo"
+                               accept=".jpg,.jpeg,.png"
+                               class="sr-only"
+                               onchange="previewPhoto(this)" />
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                    <i class="ri-information-line mt-0.5 text-blue-600"></i>
+                    <p class="mb-0 text-sm leading-6 text-blue-700">
+                        After submission, track your complaint status on the My Complaints page. You'll see when it's assigned and resolved.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-send-plane-line"></i>Submit complaint
+                </button>
+                <a asp-controller="Resident" asp-action="Complaints" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function previewPhoto(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('File is too large. Maximum size is 5 MB.');
+                    input.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('preview-img').src = e.target.result;
+                    document.getElementById('drop-placeholder').classList.add('hidden');
+                    document.getElementById('image-preview').classList.remove('hidden');
+                    document.getElementById('image-preview').classList.add('flex');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearPhoto() {
+            document.getElementById('photo-input').value = '';
+            document.getElementById('preview-img').src = '';
+            document.getElementById('drop-placeholder').classList.remove('hidden');
+            document.getElementById('image-preview').classList.add('hidden');
+            document.getElementById('image-preview').classList.remove('flex');
+        }
+
+        // Drag and drop
+        const zone = document.getElementById('drop-zone');
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('border-blue-400', 'bg-blue-50/30'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('border-blue-400', 'bg-blue-50/30'));
+        zone.addEventListener('drop', e => {
+            e.preventDefault();
+            zone.classList.remove('border-blue-400', 'bg-blue-50/30');
+            const input = document.getElementById('photo-input');
+            input.files = e.dataTransfer.files;
+            previewPhoto(input);
+        });
+    </script>
+}

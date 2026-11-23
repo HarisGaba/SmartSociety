@@ -1,0 +1,71 @@
+@model List<SmartSociety.Models.Notification>
+
+@{
+    int unread = Model.Count(n => !n.IsRead);
+}
+
+<div id="ss-notif-panel"
+     class="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-slate-200 bg-white shadow-xl"
+     onclick="event.stopPropagation()">
+
+    <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-slate-900">Notifications</span>
+            @if (unread > 0)
+            {
+                <span class="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">@unread</span>
+            }
+        </div>
+        @if (unread > 0)
+        {
+            <button type="button" onclick="markAllRead()" class="text-xs font-medium text-blue-600 hover:text-blue-700">
+                Mark all read
+            </button>
+        }
+    </div>
+
+    <div class="max-h-80 overflow-y-auto">
+        @if (!Model.Any())
+        {
+            <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                <i class="ri-bell-line text-3xl text-slate-300"></i>
+                <p class="mb-0 text-sm font-medium text-slate-400">No notifications yet</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var n in Model)
+            {
+                <div class="ss-notif-item flex cursor-pointer items-start gap-3 border-b border-slate-50 px-4 py-3 transition hover:bg-slate-50 @(!n.IsRead ? "bg-blue-50/50" : "")"
+                     data-id="@n.NotificationId"
+                     data-url="@n.LinkUrl"
+                     data-read="@(n.IsRead ? "1" : "0")"
+                     onclick="markRead(this)">
+
+                    <div class="ss-notif-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg @(!n.IsRead ? "bg-blue-100" : "bg-slate-100")">
+                        <i class="@n.Icon text-sm @n.IconColor"></i>
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <p class="ss-notif-title mb-0 text-sm font-semibold leading-tight @(!n.IsRead ? "text-slate-900" : "text-slate-600")">@n.Title</p>
+                        <p class="mb-0 mt-0.5 text-xs leading-5 @(!n.IsRead ? "text-slate-600" : "text-slate-400")"
+                           style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">@n.Message</p>
+                        <p class="mb-0 mt-1 text-xs text-slate-400">@n.CreatedAt.ToString("dd MMM · hh:mm tt")</p>
+                    </div>
+
+                    @if (!n.IsRead)
+                    {
+                        <span class="ss-notif-dot mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500"></span>
+                    }
+                </div>
+            }
+        }
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="border-t border-slate-100 px-4 py-3 text-center">
+            <p class="mb-0 text-xs text-slate-400">Showing last @Model.Count notification@(Model.Count != 1 ? "s" : "")</p>
+        </div>
+    }
+</div>

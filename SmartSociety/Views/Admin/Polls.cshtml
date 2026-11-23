@@ -1,0 +1,291 @@
+﻿@model List<SmartSociety.Models.Poll>
+
+@{
+    ViewData["Title"] = "Polls";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int active = Model.Count(p => p.IsActive);
+    int closed = total - active;
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Polls</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total poll@(total != 1 ? "s" : "") · @active active · @closed closed
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreatePoll" class="ss-btn ss-btn-primary">
+        <i class="ri-add-line"></i>Create poll
+    </a>
+</div>
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-fuchsia-50 text-fuchsia-600">
+            <i class="ri-bar-chart-box-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        <span class="text-sm font-bold text-emerald-700">@active</span>
+        <span class="text-xs text-emerald-600">Active</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+        <span class="text-sm font-bold text-slate-700">@closed</span>
+        <span class="text-xs text-slate-500">Closed</span>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-fuchsia-50 text-fuchsia-500">
+                <i class="ri-bar-chart-box-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No polls yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Create your first community poll to collect resident votes.</p>
+            <a asp-controller="Admin" asp-action="CreatePoll" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-add-line"></i>Create poll
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search question…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('active')" id="f-active" class="ss-filter-btn">Active</button>
+            <button onclick="setFilter('closed')" id="f-closed" class="ss-filter-btn">Closed</button>
+        </div>
+
+    </div>
+
+
+    <!-- TABLE CARD -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-polls-table">
+
+                <thead>
+                    <tr>
+                        <th>Question</th>
+                        <th>Options</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var poll in Model)
+                    {
+                        var opts = poll.Options
+                            .Split(',')
+                            .Select(o => o.Trim())
+                            .Where(o => !string.IsNullOrWhiteSpace(o))
+                            .ToList();
+
+                        <tr data-search="@poll.Question.ToLower()"
+                            data-status="@(poll.IsActive ? "active" : "closed")">
+
+                            <!-- Question -->
+                            <td class="max-w-xs">
+                                <div class="flex items-start gap-3">
+                                    <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-50 text-fuchsia-600">
+                                        <i class="ri-question-line text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-snug">@poll.Question</p>
+                                        <p class="mb-0 text-xs text-slate-400">Poll #@poll.PollId · @opts.Count option@(opts.Count != 1 ? "s" : "")</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Options -->
+                            <td>
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach (var opt in opts.Take(4))
+                                    {
+                                        <span class="ss-badge ss-badge-slate">@opt</span>
+                                    }
+                                    @if (opts.Count > 4)
+                                    {
+                                        <span class="ss-badge ss-badge-slate">+@(opts.Count - 4) more</span>
+                                    }
+                                </div>
+                            </td>
+
+                            <!-- Created -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm text-slate-700">@poll.CreatedAt.ToString("dd MMM")</span>
+                                    <span class="text-xs text-slate-400">@poll.CreatedAt.ToString("yyyy")</span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (poll.IsActive)
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Closed
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-right">
+                                <div class="flex items-center justify-end gap-2">
+
+                                    <a asp-controller="Admin" asp-action="PollResults"
+                                       asp-route-id="@poll.PollId"
+                                       class="ss-btn ss-btn-ghost ss-btn-sm">
+                                        <i class="ri-bar-chart-line"></i>
+                                        <span class="hidden sm:inline">Results</span>
+                                    </a>
+
+                                    <form asp-controller="Admin" asp-action="TogglePoll"
+                                          asp-route-id="@poll.PollId" method="post" class="inline">
+                                        @Html.AntiForgeryToken()
+                                        @if (poll.IsActive)
+                                        {
+                                            <button type="submit"
+                                                    class="ss-btn ss-btn-sm border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100">
+                                                <i class="ri-stop-circle-line"></i>
+                                                <span class="hidden sm:inline">Close</span>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit"
+                                                    class="ss-btn ss-btn-sm border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                                                <i class="ri-play-circle-line"></i>
+                                                <span class="hidden sm:inline">Activate</span>
+                                            </button>
+                                        }
+                                    </form>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> polls
+            </p>
+            <p class="text-xs text-slate-400">@active active · @closed closed</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-polls-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                const matchFilter = activeFilter === 'all' || row.dataset.status === activeFilter;
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+        @@keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping {
+            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+    </style>
+}

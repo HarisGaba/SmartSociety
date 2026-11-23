@@ -1,0 +1,282 @@
+﻿@model IEnumerable<SmartSociety.Models.Visitor>
+
+@{
+    ViewData["Title"] = "My Visitors";
+    Layout = "_ResidentLayout";
+
+    int total = Model.Count();
+    int active = Model.Count(v => !v.IsUsed && DateTime.Now <= v.ValidUntil);
+    int used = Model.Count(v => v.IsUsed);
+    int expired = Model.Count(v => !v.IsUsed && DateTime.Now > v.ValidUntil);
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">My Visitors</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total visitor record@(total != 1 ? "s" : "") · @active active pass@(active != 1 ? "es" : "")
+        </p>
+    </div>
+    <a asp-controller="Resident" asp-action="RegisterVisitor" class="ss-btn ss-btn-primary">
+        <i class="ri-user-add-line"></i>Register visitor
+    </a>
+</div>
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+            <i class="ri-group-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 shadow-sm">
+        <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping-g rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        </span>
+        <span class="text-sm font-bold text-emerald-700">@active</span>
+        <span class="text-xs text-emerald-600">Active</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+        <span class="text-sm font-bold text-slate-900">@used</span>
+        <span class="text-xs text-slate-500">Used</span>
+    </div>
+
+    @if (expired > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-red-500"></span>
+            <span class="text-sm font-bold text-red-700">@expired</span>
+            <span class="text-xs text-red-600">Expired</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-violet-50 text-violet-500">
+                <i class="ri-user-search-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No visitors registered</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Register a visitor to generate a gate pass for them.</p>
+            <a asp-controller="Resident" asp-action="RegisterVisitor" class="ss-btn ss-btn-primary mt-5">
+                <i class="ri-user-add-line"></i>Register first visitor
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search name, phone, pass…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('active')" id="f-active" class="ss-filter-btn">Active</button>
+            <button onclick="setFilter('used')" id="f-used" class="ss-filter-btn">Used</button>
+            <button onclick="setFilter('expired')" id="f-expired" class="ss-filter-btn">Expired</button>
+        </div>
+    </div>
+
+
+    <div class="ss-card">
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-visitors-table">
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Gate pass</th>
+                        <th>Vehicle</th>
+                        <th>Validity</th>
+                        <th>Status</th>
+                        <th class="text-right">Pass</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        bool isActive = !v.IsUsed && DateTime.Now <= v.ValidUntil;
+                        bool isExpired = !v.IsUsed && DateTime.Now > v.ValidUntil;
+                        string statusKey = v.IsUsed ? "used" : isExpired ? "expired" : "active";
+
+                        string initials = string.Join("", v.VisitorName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "?";
+
+                        <tr data-search="@((v.VisitorName + " " + v.Phone + " " + v.GatePassCode + " " + v.VehicleNumber).ToLower())"
+                            data-status="@statusKey">
+
+                            <!-- Visitor -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@v.VisitorName</p>
+                                        <p class="mb-0 flex items-center gap-1 text-xs text-slate-400">
+                                            <i class="ri-phone-line"></i>@v.Phone
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Gate pass -->
+                            <td>
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-violet-700">
+                                    <i class="ri-key-2-line"></i>@v.GatePassCode
+                                </span>
+                            </td>
+
+                            <!-- Vehicle -->
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(v.VehicleNumber))
+                                {
+                                    <span class="inline-flex rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-white">
+                                        @v.VehicleNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">On foot</span>
+                                }
+                            </td>
+
+                            <!-- Validity -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="flex items-center gap-1 text-xs text-slate-500">
+                                        <i class="ri-login-box-line text-slate-400"></i>
+                                        @v.ValidFrom.ToString("dd MMM, hh:mm tt")
+                                    </span>
+                                    <span class="flex items-center gap-1 text-xs @(isExpired ? "text-red-500 font-medium" : "text-slate-500")">
+                                        <i class="ri-logout-box-line @(isExpired ? "text-red-400" : "text-slate-400")"></i>
+                                        @v.ValidUntil.ToString("dd MMM, hh:mm tt")
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (v.IsUsed)
+                                {
+                                    <span class="ss-badge ss-badge-slate"><span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Used</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="ss-badge ss-badge-red"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Expired</span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-green"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Active</span>
+                                }
+                            </td>
+
+                            <!-- View Pass -->
+                            <td class="text-right">
+                                <a asp-controller="Resident" asp-action="VisitorPass"
+                                   asp-route-id="@v.VisitorId"
+                                   class="ss-btn ss-btn-primary ss-btn-sm">
+                                    <i class="ri-qr-code-line"></i>
+                                    <span class="hidden sm:inline">Pass</span>
+                                </a>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> visitors
+            </p>
+            <p class="text-xs text-slate-400">@active active · @used used · @expired expired</p>
+        </div>
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-visitors-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                const matchFilter = activeFilter === 'all' || row.dataset.status === activeFilter;
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: .3rem .75rem;
+            font-size: .75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+
+        @@keyframes ping-g {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping-g {
+            animation: ping-g 1s cubic-bezier(0,0,.2,1) infinite;
+        }
+    </style>
+}

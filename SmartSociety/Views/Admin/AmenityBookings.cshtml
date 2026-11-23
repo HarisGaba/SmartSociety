@@ -1,0 +1,356 @@
+﻿@model List<SmartSociety.Models.AmenityBooking>
+
+@{
+    ViewData["Title"] = "Amenity Bookings";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int confirmed = Model.Count(b => b.Status == "Confirmed");
+    int cancelled = Model.Count(b => b.Status == "Cancelled");
+    int pending = Model.Count(b => b.Status == "Pending");
+    int upcoming = Model.Count(b => b.Status == "Confirmed" && b.BookingDate.Date >= DateTime.Today);
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Amenity Bookings</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total booking@(total != 1 ? "s" : "") · @upcoming upcoming
+        </p>
+    </div>
+</div>
+
+
+<!-- SUMMARY CARDS -->
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <i class="ri-calendar-event-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-slate-900">@total</p>
+        <p class="text-xs text-slate-500">Total</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+        <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+            <i class="ri-checkbox-circle-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-emerald-700">@confirmed</p>
+        <p class="text-xs text-emerald-600">Confirmed</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <i class="ri-calendar-2-line"></i>
+        </div>
+        <p class="text-2xl font-bold text-slate-900">@upcoming</p>
+        <p class="text-xs text-slate-500">Upcoming</p>
+    </div>
+
+    <div class="flex flex-col gap-1 rounded-2xl border @(cancelled > 0 ? "border-red-200 bg-red-50" : "border-slate-200 bg-white") p-5 shadow-sm">
+        <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-xl @(cancelled > 0 ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-500")">
+            <i class="ri-close-circle-line"></i>
+        </div>
+        <p class="text-2xl font-bold @(cancelled > 0 ? "text-red-700" : "text-slate-900")">@cancelled</p>
+        <p class="text-xs @(cancelled > 0 ? "text-red-600" : "text-slate-500")">Cancelled</p>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-teal-50 text-teal-500">
+                <i class="ri-calendar-todo-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No bookings yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Residents haven't made any amenity bookings yet.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search resident, amenity…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Confirmed')" id="f-Confirmed" class="ss-filter-btn">Confirmed</button>
+            @if (pending > 0)
+            {
+                <button onclick="setFilter('Pending')" id="f-Pending" class="ss-filter-btn">Pending</button>
+            }
+            <button onclick="setFilter('Cancelled')" id="f-Cancelled" class="ss-filter-btn">Cancelled</button>
+            @if (upcoming > 0)
+            {
+                <button onclick="setFilter('upcoming')" id="f-upcoming" class="ss-filter-btn text-teal-600 border-teal-200">
+                    <i class="ri-calendar-2-line mr-1"></i>Upcoming (@upcoming)
+                </button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- TABLE CARD -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-bookings-table">
+
+                <thead>
+                    <tr>
+                        <th>Resident</th>
+                        <th>Amenity</th>
+                        <th>Date</th>
+                        <th>Time slot</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        string resName = b.Resident?.User?.FullName ?? "Unknown";
+                        string initials = string.Join("", resName.Split(' ')
+                            .Where(w => w.Length > 0).Take(2)
+                            .Select(w => w[0].ToString().ToUpper()));
+                        if (string.IsNullOrEmpty(initials)) initials = "?";
+
+                        bool isUpcoming = b.Status == "Confirmed" && b.BookingDate.Date >= DateTime.Today;
+                        bool isToday = b.BookingDate.Date == DateTime.Today;
+
+                        // Duration
+                        var dur = b.EndTime - b.StartTime;
+                        string durLabel = dur.TotalHours >= 1
+                            ? $"{(int)dur.TotalHours}h {dur.Minutes}m"
+                            : $"{dur.Minutes}m";
+
+                        <tr data-search="@((resName + " " + (b.Amenity?.Name ?? "")).ToLower())"
+                            data-status="@b.Status"
+                            data-upcoming="@isUpcoming.ToString().ToLower()">
+
+                            <!-- Resident -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@resName</p>
+                                        <p class="mb-0 text-xs text-slate-400">Resident</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Amenity -->
+                            <td>
+                                <span class="ss-badge ss-badge-teal">
+                                    <i class="ri-community-line"></i>
+                                    @(b.Amenity?.Name ?? "Unknown")
+                                </span>
+                            </td>
+
+                            <!-- Date -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm font-medium @(isToday ? "text-teal-700" : "text-slate-800")">
+                                        @b.BookingDate.ToString("dd MMM yyyy")
+                                    </span>
+                                    @if (isToday)
+                                    {
+                                        <span class="ss-badge ss-badge-teal w-fit">Today</span>
+                                    }
+                                    else if (isUpcoming)
+                                    {
+                                        <span class="text-xs text-teal-600 font-medium">Upcoming</span>
+                                    }
+                                </div>
+                            </td>
+
+                            <!-- Time slot -->
+                            <td>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        @b.StartTime.ToString(@"hh\:mm")
+                                    </span>
+                                    <i class="ri-arrow-right-line text-slate-400 text-xs"></i>
+                                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                        @b.EndTime.ToString(@"hh\:mm")
+                                    </span>
+                                    <span class="text-xs text-slate-400">(@durLabel)</span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (b.Status == "Confirmed")
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Confirmed
+                                    </span>
+                                }
+                                else if (b.Status == "Cancelled")
+                                {
+                                    <span class="ss-badge ss-badge-red">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Cancelled
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-amber">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>@b.Status
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Action -->
+                            <td class="text-right">
+                                @if (b.Status == "Confirmed")
+                                {
+                                    <button type="button"
+                                            onclick="openCancelModal(@b.AmenityBookingId, '@resName.Replace("'", "\\'")', '@(b.Amenity?.Name ?? "")')"
+                                            class="ss-btn ss-btn-sm border border-red-200 bg-red-50 text-red-600 hover:bg-red-100">
+                                        <i class="ri-close-circle-line"></i>
+                                        <span class="hidden sm:inline">Cancel</span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">—</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> bookings
+            </p>
+            <p class="text-xs text-slate-400">@confirmed confirmed · @cancelled cancelled</p>
+        </div>
+
+    </div>
+}
+
+
+<!-- CANCEL MODAL -->
+<div id="ss-cancel-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+     onclick="if(event.target===this) closeCancelModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-xl">
+        <div class="p-6">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <i class="ri-close-circle-line text-xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Cancel booking?</h3>
+            <p class="mt-1 text-sm text-slate-500" id="ss-cancel-desc">This will cancel the reservation.</p>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+            <button type="button" onclick="closeCancelModal()" class="ss-btn ss-btn-ghost">Keep it</button>
+            <form id="ss-cancel-form" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ss-btn ss-btn-danger">
+                    <i class="ri-close-circle-line"></i>Yes, cancel
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-bookings-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                let matchFilter = true;
+                if (activeFilter === 'Confirmed') matchFilter = row.dataset.status === 'Confirmed';
+                else if (activeFilter === 'Cancelled') matchFilter = row.dataset.status === 'Cancelled';
+                else if (activeFilter === 'Pending') matchFilter = row.dataset.status === 'Pending';
+                else if (activeFilter === 'upcoming') matchFilter = row.dataset.upcoming === 'true';
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+
+        function openCancelModal(id, resident, amenity) {
+            document.getElementById('ss-cancel-form').action = '/Admin/CancelAmenityBooking/' + id;
+            document.getElementById('ss-cancel-desc').textContent =
+                'Cancel ' + amenity + ' booking for ' + resident + '? This cannot be undone.';
+            document.getElementById('ss-cancel-modal').classList.replace('hidden', 'flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('ss-cancel-modal').classList.replace('flex', 'hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCancelModal(); });
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

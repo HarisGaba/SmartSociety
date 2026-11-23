@@ -1,0 +1,302 @@
+﻿@model List<SmartSociety.Models.EmergencyAlert>
+
+@{
+    ViewData["Title"] = "Emergency Alerts";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int active = Model.Count(a => a.IsActive);
+    int inactive = total - active;
+}
+
+
+<!-- ACTIVE ALERT BANNER -->
+@if (active > 0)
+{
+    <div class="mb-6 flex items-start gap-3 rounded-2xl border border-red-300 bg-red-600 px-5 py-4 text-white shadow-lg">
+        <span class="relative flex h-3 w-3 mt-0.5 shrink-0">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60"></span>
+            <span class="relative inline-flex h-3 w-3 rounded-full bg-white"></span>
+        </span>
+        <div>
+            <p class="mb-0 text-sm font-bold">
+                @active active alert@(active != 1 ? "s" : "") in progress
+            </p>
+            <p class="mb-0 mt-0.5 text-xs text-red-100">
+                All residents can currently see @(active == 1 ? "this alert" : "these alerts"). Deactivate when the situation is resolved.
+            </p>
+        </div>
+    </div>
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Emergency Alerts</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total alert@(total != 1 ? "s" : "") · @active active
+        </p>
+    </div>
+    <a asp-controller="Admin" asp-action="CreateEmergencyAlert"
+       class="ss-btn bg-red-600 text-white hover:bg-red-700">
+        <i class="ri-alarm-warning-line"></i>Create alert
+    </a>
+</div>
+
+
+<!-- SUMMARY PILLS -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
+            <i class="ri-alarm-warning-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    @if (active > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 shadow-sm">
+            <span class="relative flex h-2 w-2">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
+            </span>
+            <span class="text-sm font-bold text-red-700">@active</span>
+            <span class="text-xs text-red-600">Active now</span>
+        </div>
+    }
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+        <span class="text-sm font-bold text-slate-700">@inactive</span>
+        <span class="text-xs text-slate-500">Resolved</span>
+    </div>
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-red-50 text-red-500">
+                <i class="ri-alarm-warning-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No alerts created</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Create an alert to urgently notify all residents of an emergency.
+            </p>
+            <a asp-controller="Admin" asp-action="CreateEmergencyAlert"
+               class="ss-btn mt-5 bg-red-600 text-white hover:bg-red-700">
+                <i class="ri-alarm-warning-line"></i>Create first alert
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH + FILTER -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search"
+                   placeholder="Search title, message…"
+                   class="ss-input pl-9" oninput="filterTable()" />
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Status:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('active')" id="f-active" class="ss-filter-btn">Active</button>
+            <button onclick="setFilter('inactive')" id="f-inactive" class="ss-filter-btn">Resolved</button>
+        </div>
+
+    </div>
+
+
+    <!-- TABLE CARD -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-alerts-table">
+
+                <thead>
+                    <tr>
+                        <th>Alert</th>
+                        <th>Message</th>
+                        <th>Created</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var alert in Model.OrderByDescending(a => a.IsActive).ThenByDescending(a => a.CreatedAt))
+                    {
+                        <tr class="@(alert.IsActive ? "bg-red-50/40" : "")"
+                            data-search="@((alert.Title + " " + alert.Message).ToLower())"
+                            data-status="@(alert.IsActive ? "active" : "inactive")">
+
+                            <!-- Title -->
+                            <td>
+                                <div class="flex items-start gap-3">
+                                    <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl
+                                        @(alert.IsActive ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-500")">
+                                        <i class="ri-alarm-warning-line"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-bold @(alert.IsActive ? "text-red-800" : "text-slate-900") leading-tight">
+                                            @alert.Title
+                                        </p>
+                                        <p class="mb-0 text-xs @(alert.IsActive ? "text-red-500 font-medium" : "text-slate-400")">
+                                            @(alert.IsActive ? "Currently broadcasting" : "Resolved")
+                                        </p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Message -->
+                            <td class="max-w-sm">
+                                <p class="mb-0 truncate text-sm text-slate-600" title="@alert.Message">
+                                    @alert.Message
+                                </p>
+                            </td>
+
+                            <!-- Created -->
+                            <td>
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-sm text-slate-700">@alert.CreatedAt.ToString("dd MMM yyyy")</span>
+                                    <span class="text-xs text-slate-400">@alert.CreatedAt.ToString("hh:mm tt")</span>
+                                </div>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                @if (alert.IsActive)
+                                {
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                                        <span class="relative flex h-1.5 w-1.5">
+                                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-600"></span>
+                                        </span>
+                                        Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>Resolved
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Action -->
+                            <td class="text-right">
+                                @if (alert.IsActive)
+                                {
+                                    <form asp-controller="Admin" asp-action="DeactivateEmergencyAlert"
+                                          asp-route-id="@alert.EmergencyAlertId" method="post" class="inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="ss-btn ss-btn-sm border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+                                            <i class="ri-check-double-line text-emerald-500"></i>
+                                            <span class="hidden sm:inline">Mark resolved</span>
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-xs text-slate-400">Resolved</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> alerts
+            </p>
+            <p class="text-xs @(active > 0 ? "text-red-500 font-medium" : "text-slate-400")">
+                @active active · @inactive resolved
+            </p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            document.getElementById('f-' + val)?.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-alerts-table tbody tr');
+            let visible = 0;
+            rows.forEach(row => {
+                const matchSearch = !q || (row.dataset.search || '').includes(q);
+                const matchFilter = activeFilter === 'all' || row.dataset.status === activeFilter;
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+        @@keyframes ping {
+            75%, 100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .animate-ping {
+            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+    </style>
+}

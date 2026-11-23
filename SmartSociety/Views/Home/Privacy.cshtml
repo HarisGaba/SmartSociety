@@ -1,0 +1,85 @@
+﻿@{
+    ViewData["Title"] = "Privacy Policy";
+    Layout = "_Layout";
+}
+
+<div class="bg-slate-50 py-12">
+    <div class="mx-auto max-w-3xl px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="mb-10 text-center">
+            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                <i class="ri-shield-check-line text-2xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Privacy Policy</h1>
+            <p class="mt-3 text-base text-slate-500">Last updated: January 2026</p>
+        </div>
+
+        <!-- Content card -->
+        <div class="ss-card">
+            <div class="ss-card-body prose-sm prose-slate max-w-none space-y-8">
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">1. Information We Collect</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        SmartSociety collects personal information you provide when registering, including your full name,
+                        email address, phone number, and residence details. We also collect information about your interactions
+                        with the platform such as visitor records, maintenance bills, complaints, and bookings.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">2. How We Use Your Information</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        Your information is used solely to provide society management services — including visitor gate passes,
+                        maintenance billing, complaint tracking, and community announcements. We do not sell, rent, or share
+                        your personal data with third parties for commercial purposes.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">3. Data Security</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        All user data is stored securely using ASP.NET Core Identity with hashed passwords. Access to
+                        resident data is role-restricted — guards can only see gate pass verification, maintenance staff
+                        can only see assigned complaints, and administrators manage the full system.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">4. Cookies</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        SmartSociety uses session cookies to maintain your login state. These cookies are essential for
+                        the platform to function and are removed when you sign out or close your browser session.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">5. Your Rights</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        You may update your personal information at any time through your profile page. To request deletion
+                        of your account or data, please contact your society administration.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-base font-bold text-slate-900">6. Contact</h2>
+                    <p class="text-sm leading-7 text-slate-600">
+                        If you have any questions about this privacy policy or how your data is handled, please contact
+                        your society administrator through the SmartSociety platform.
+                    </p>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- Back link -->
+        <div class="mt-8 text-center">
+            <a asp-controller="Home" asp-action="Index"
+               class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 no-underline hover:text-blue-700">
+                <i class="ri-arrow-left-line"></i>Back to home
+            </a>
+        </div>
+
+    </div>
+</div>

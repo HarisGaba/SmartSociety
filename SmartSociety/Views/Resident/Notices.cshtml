@@ -1,0 +1,114 @@
+﻿@model List<SmartSociety.Models.Notice>
+
+@{
+    ViewData["Title"] = "Notices";
+    Layout = "_ResidentLayout";
+    int total = Model.Count;
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Society Notices</h1>
+        <p class="mt-0.5 text-sm text-slate-500">@total published announcement@(total != 1 ? "s" : "") from administration</p>
+    </div>
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-purple-50 text-purple-500">
+                <i class="ri-megaphone-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No notices yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">Society announcements will appear here when published.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- SEARCH -->
+    <div class="mb-5 flex items-center justify-between">
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="ss-search" placeholder="Search notices…"
+                   class="ss-input pl-9" oninput="filterNotices()" />
+        </div>
+        <p class="hidden text-xs text-slate-400 sm:block">
+            <span id="ss-visible-count">@total</span> of @total shown
+        </p>
+    </div>
+
+
+    <!-- NOTICES LIST -->
+    <div class="space-y-4" id="ss-notices-list">
+
+        @foreach (var n in Model.OrderByDescending(n => n.CreatedAt))
+        {
+            <article class="notice-item ss-card transition hover:-translate-y-0.5 hover:border-purple-200 hover:shadow-md"
+                     data-search="@((n.Title + " " + n.Description).ToLower())">
+
+                <!-- Header -->
+                <div class="ss-card-header">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                            <i class="ri-megaphone-line"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="mb-0 font-bold text-slate-900 leading-snug">@n.Title</h2>
+                            <p class="mb-0 mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+                                <i class="ri-calendar-line"></i>
+                                Posted @n.CreatedAt.ToString("dd MMM yyyy")
+                                <span class="mx-1 text-slate-300">·</span>
+                                @n.CreatedAt.ToString("hh:mm tt")
+                            </p>
+                        </div>
+                    </div>
+                    <span class="ss-badge ss-badge-green shrink-0">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Published
+                    </span>
+                </div>
+
+                <!-- Content -->
+                <div class="px-6 py-5">
+                    <p class="mb-0 whitespace-pre-line text-sm leading-7 text-slate-600">
+                        @n.Description
+                    </p>
+                </div>
+
+            </article>
+        }
+
+    </div>
+
+    <!-- No results -->
+    <div id="ss-no-results" class="hidden ss-card mt-4">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-slate-100 text-slate-400"><i class="ri-search-line"></i></div>
+            <h3 class="text-base font-semibold text-slate-700">No notices match your search</h3>
+        </div>
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        function filterNotices() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const items = document.querySelectorAll('.notice-item');
+            let visible = 0;
+            items.forEach(item => {
+                const show = !q || (item.dataset.search || '').includes(q);
+                item.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+            const noResults = document.getElementById('ss-no-results');
+            if (noResults) noResults.classList.toggle('hidden', visible > 0);
+        }
+    </script>
+}

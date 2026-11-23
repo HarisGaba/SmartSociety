@@ -1,0 +1,145 @@
+﻿@model SmartSociety.Models.Resident?
+
+@{
+    ViewData["Title"] = "My Flat";
+    Layout = "_ResidentLayout";
+}
+
+
+<!-- PAGE HEADER -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">My Flat</h1>
+        <p class="mt-0.5 text-sm text-slate-500">Your assigned residence details.</p>
+    </div>
+</div>
+
+
+@if (Model == null || Model.Flat == null)
+{
+    <!-- No flat assigned -->
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-amber-50 text-amber-500">
+                <i class="ri-home-warning-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No flat assigned yet</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Society administration will assign a flat to your account. Please contact them if this takes too long.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Flat hero banner -->
+    <div class="mb-6 flex flex-col gap-4 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-600 to-blue-700 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="flex items-center gap-4">
+            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
+                <i class="ri-building-2-line text-2xl"></i>
+            </div>
+            <div>
+                <p class="mb-0 text-xs font-semibold uppercase tracking-wider text-blue-200">Assigned Residence</p>
+                <h2 class="mb-0 mt-1 text-2xl font-bold text-white">
+                    Block @Model.Flat.BlockName &mdash; Flat @Model.Flat.FlatNumber
+                </h2>
+            </div>
+        </div>
+
+        <span class="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white">
+            <i class="ri-checkbox-circle-line"></i>Assigned
+        </span>
+
+    </div>
+
+
+    <!-- Details card -->
+    <div class="ss-card mb-6">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="ri-home-4-line"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Flat Details</h2>
+                    <p class="mb-0 text-xs text-slate-500">Your assigned residence information</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="ss-card-body">
+
+            <div class="grid gap-4 sm:grid-cols-3">
+
+                <!-- Block -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <div class="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                        <i class="ri-building-line"></i>
+                    </div>
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Block</p>
+                    <p class="mb-0 text-xl font-bold text-slate-900">@Model.Flat.BlockName</p>
+                </div>
+
+                <!-- Flat Number -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <div class="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-violet-600 shadow-sm">
+                        <i class="ri-door-open-line"></i>
+                    </div>
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Flat Number</p>
+                    <p class="mb-0 text-xl font-bold text-slate-900">@Model.Flat.FlatNumber</p>
+                </div>
+
+                <!-- Occupancy -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <div class="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                        <i class="ri-user-home-line"></i>
+                    </div>
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Occupancy Type</p>
+                    <div class="mt-2">
+                        @if (Model.Flat.OccupancyType == "Owner")
+                        {
+                            <span class="ss-badge ss-badge-green"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Owner</span>
+                        }
+                        else if (Model.Flat.OccupancyType == "Rented")
+                        {
+                            <span class="ss-badge ss-badge-blue"><span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>Rented</span>
+                        }
+                        else
+                        {
+                            <span class="ss-badge ss-badge-slate">@Model.Flat.OccupancyType</span>
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Resident type row -->
+            <div class="mt-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-2 text-sm text-slate-600">
+                    <i class="ri-user-line text-slate-400"></i>
+                    <span>Resident type:</span>
+                    @if (Model.ResidentType == "Owner")
+                    {
+                        <span class="ss-badge ss-badge-purple"><i class="ri-user-star-line"></i>Owner</span>
+                    }
+                    else if (Model.ResidentType == "Tenant")
+                    {
+                        <span class="ss-badge ss-badge-amber"><i class="ri-user-line"></i>Tenant</span>
+                    }
+                    else
+                    {
+                        <span class="ss-badge ss-badge-slate">@Model.ResidentType</span>
+                    }
+                </div>
+                <p class="mb-0 flex items-center gap-1.5 text-xs text-slate-400">
+                    <i class="ri-information-line"></i>
+                    Flat assignment is managed by administration
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+}

@@ -1,0 +1,100 @@
+﻿@model SmartSociety.Models.MaintenanceBill
+
+@{
+    ViewData["Title"] = "Pay Bill";
+    Layout = "_ResidentLayout";
+}
+
+<div class="mx-auto max-w-md">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Pay Bill</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Confirm payment for bill #@Model.BillId</p>
+        </div>
+        <a asp-controller="Resident" asp-action="BillDetails" asp-route-id="@Model.BillId"
+           class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back
+        </a>
+    </div>
+
+    <!-- Bill summary -->
+    <div class="ss-card mb-5">
+        <div class="ss-card-body">
+            <div class="space-y-3">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2 text-slate-500"><i class="ri-drop-line text-blue-400"></i>Water</span>
+                    <span class="font-medium text-slate-700">Rs. @Model.WaterCharges.ToString("N2")</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2 text-slate-500"><i class="ri-shield-line text-slate-400"></i>Security</span>
+                    <span class="font-medium text-slate-700">Rs. @Model.SecurityCharges.ToString("N2")</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2 text-slate-500"><i class="ri-tools-line text-amber-400"></i>Repair</span>
+                    <span class="font-medium text-slate-700">Rs. @Model.RepairCharges.ToString("N2")</span>
+                </div>
+                <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+                    <span class="font-bold text-slate-900">Total</span>
+                    <span class="text-lg font-bold text-emerald-700">Rs. @Model.AmountDue.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulation notice -->
+    <div class="mb-5 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+        <i class="ri-information-line mt-0.5 shrink-0 text-blue-600"></i>
+        <span>This is a <strong>simulated payment</strong> for demonstration purposes. No real money will be charged.</span>
+    </div>
+
+    <!-- Pay button -->
+    <div class="ss-card">
+        <div class="ss-card-body">
+            <div class="mb-5 text-center">
+                <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                    <i class="ri-bank-card-line text-2xl"></i>
+                </div>
+                <p class="font-bold text-slate-900">Confirm Payment</p>
+                <p class="mt-1 text-sm text-slate-500">Click below to simulate paying this bill</p>
+            </div>
+
+            <form asp-controller="Resident" asp-action="ConfirmPayment"
+                  asp-route-id="@Model.BillId" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit"
+                        onclick="setLoading(this)"
+                        class="ss-btn w-full justify-center bg-emerald-600 py-3 text-sm text-white hover:bg-emerald-700">
+                    <i class="ri-bank-card-line text-lg"></i>
+                    Pay Rs. @Model.AmountDue.ToString("N2")
+                </button>
+            </form>
+
+            <a asp-controller="Resident" asp-action="MaintenanceBills"
+               class="ss-btn ss-btn-ghost mt-3 w-full justify-center">
+                Cancel
+            </a>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        function setLoading(btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> Processing…';
+        }
+    </script>
+    <style>
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .animate-spin {
+            animation: spin 0.8s linear infinite;
+        }
+    </style>
+}

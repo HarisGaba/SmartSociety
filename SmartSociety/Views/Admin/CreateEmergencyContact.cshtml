@@ -1,0 +1,104 @@
+﻿@{
+    ViewData["Title"] = "Add Emergency Contact";
+    Layout = "_AdminLayout";
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Add Emergency Contact</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Add a phone number residents can reach in an emergency.</p>
+        </div>
+        <a asp-controller="Admin" asp-action="EmergencyContacts" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>Back to contacts
+        </a>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+                    <i class="ri-contacts-book-2-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Contact Information</h2>
+                    <p class="mb-0 text-xs text-slate-500">This contact will be shown to all residents</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Admin" asp-action="CreateEmergencyContact" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+
+            <div class="space-y-5">
+
+                <!-- Name -->
+                <div>
+                    <label class="ss-label">Service / Contact Name</label>
+                    <div class="relative">
+                        <i class="ri-user-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" name="name"
+                               placeholder="e.g. Police, Fire Brigade, Ambulance"
+                               required class="ss-input pl-10" />
+                    </div>
+                    <p class="mt-1.5 text-xs text-slate-400">
+                        Common: Police, Fire Brigade, Ambulance, Hospital, Gas Emergency, Security
+                    </p>
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="ss-label">Phone Number</label>
+                    <div class="relative">
+                        <i class="ri-phone-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="tel" name="phoneNumber"
+                               placeholder="e.g. 15, 1122, 021-35xxxxxx"
+                               required class="ss-input pl-10 font-mono tracking-wider" />
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="ss-label mb-0">Description</label>
+                        <span class="text-xs text-slate-400">Optional</span>
+                    </div>
+                    <textarea name="description" rows="3"
+                              placeholder="Brief description, e.g. Available 24/7 for emergencies…"
+                              class="ss-textarea"></textarea>
+                </div>
+
+                <!-- Active by default note -->
+                <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                    <i class="ri-checkbox-circle-line mt-0.5 text-emerald-600"></i>
+                    <p class="mb-0 text-sm text-emerald-700">
+                        This contact will be <strong>active</strong> and visible to residents immediately after saving.
+                        You can deactivate it from the Emergency Contacts list.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" class="ss-btn ss-btn-primary">
+                    <i class="ri-add-line"></i>Add contact
+                </button>
+                <a asp-controller="Admin" asp-action="EmergencyContacts" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>

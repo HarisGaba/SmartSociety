@@ -1,0 +1,338 @@
+﻿@model List<SmartSociety.Models.Vehicle>
+
+@{
+    ViewData["Title"] = "Resident Vehicles";
+    Layout = "_AdminLayout";
+
+    int total = Model.Count;
+    int cars = Model.Count(v => v.VehicleType == "Car");
+    int bikes = Model.Count(v => v.VehicleType == "Motorcycle");
+    int other = total - cars - bikes;
+}
+
+
+<!-- ============================================================
+     PAGE HEADER
+     ============================================================ -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+    <div>
+        <h1 class="text-xl font-bold text-slate-900">Resident Vehicles</h1>
+        <p class="mt-0.5 text-sm text-slate-500">
+            @total vehicle@(total != 1 ? "s" : "") registered across all residents
+        </p>
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     SUMMARY PILLS
+     ============================================================ -->
+<div class="mb-6 flex flex-wrap gap-3">
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600">
+            <i class="ri-car-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@total</span>
+        <span class="text-xs text-slate-500">Total</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <i class="ri-car-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@cars</span>
+        <span class="text-xs text-slate-500">Cars</span>
+    </div>
+
+    <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+            <i class="ri-motorbike-line text-sm"></i>
+        </div>
+        <span class="text-sm font-bold text-slate-900">@bikes</span>
+        <span class="text-xs text-slate-500">Motorcycles</span>
+    </div>
+
+    @if (other > 0)
+    {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                <i class="ri-truck-line text-sm"></i>
+            </div>
+            <span class="text-sm font-bold text-slate-900">@other</span>
+            <span class="text-xs text-slate-500">Other</span>
+        </div>
+    }
+
+</div>
+
+
+@if (!Model.Any())
+{
+    <div class="ss-card">
+        <div class="ss-empty">
+            <div class="ss-empty-icon bg-cyan-50 text-cyan-500">
+                <i class="ri-car-line"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">No vehicles registered</h3>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">
+                Residents haven't registered any vehicles yet.
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- ============================================================
+         SEARCH + FILTER BAR
+         ============================================================ -->
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="relative w-full max-w-xs">
+            <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text"
+                   id="ss-search"
+                   placeholder="Search name, plate, make…"
+                   class="ss-input pl-9"
+                   oninput="filterTable()" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="hidden text-xs text-slate-400 sm:block">Type:</span>
+            <button onclick="setFilter('all')" id="f-all" class="ss-filter-btn ss-filter-active">All</button>
+            <button onclick="setFilter('Car')" id="f-Car" class="ss-filter-btn">Cars</button>
+            <button onclick="setFilter('Motorcycle')" id="f-Motorcycle" class="ss-filter-btn">Motorcycles</button>
+            @if (other > 0)
+            {
+                <button onclick="setFilter('other')" id="f-other" class="ss-filter-btn">Other</button>
+            }
+        </div>
+
+    </div>
+
+
+    <!-- ============================================================
+         TABLE CARD
+         ============================================================ -->
+    <div class="ss-card">
+
+        <div class="overflow-x-auto">
+            <table class="ss-table" id="ss-vehicles-table">
+
+                <thead>
+                    <tr>
+                        <th>Resident</th>
+                        <th>Flat</th>
+                        <th>Vehicle</th>
+                        <th>Registration</th>
+                        <th>Color</th>
+                        <th>Type</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var v in Model)
+                    {
+                        string fullName = v.Resident?.User?.FullName ?? "Unknown";
+                        string initials = fullName == "Unknown" ? "?" :
+                            string.Join("", fullName.Split(' ')
+                                .Where(w => w.Length > 0)
+                                .Take(2)
+                                .Select(w => w[0].ToString().ToUpper()));
+
+                        string typeVal = v.VehicleType ?? "";
+                        string flatLabel = v.Resident?.Flat != null
+                            ? v.Resident.Flat.BlockName + " – " + v.Resident.Flat.FlatNumber
+                            : "";
+
+                        <tr data-search="@((fullName + " " + v.Make + " " + v.Model + " " + v.RegistrationNumber + " " + v.Color + " " + flatLabel).ToLower())"
+                            data-type="@typeVal">
+
+                            <!-- Resident -->
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                                        @initials
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 font-semibold text-slate-900 leading-tight">@fullName</p>
+                                        <p class="mb-0 text-xs text-slate-400">Resident</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Flat -->
+                            <td>
+                                @if (v.Resident?.Flat != null)
+                                {
+                                    <span class="ss-badge ss-badge-green">
+                                        <i class="ri-building-line"></i>
+                                        @v.Resident.Flat.BlockName – @v.Resident.Flat.FlatNumber
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">
+                                        <i class="ri-error-warning-line"></i>Unassigned
+                                    </span>
+                                }
+                            </td>
+
+                            <!-- Vehicle make + model -->
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
+                                        @(typeVal == "Car" ? "bg-blue-50 text-blue-500" : typeVal == "Motorcycle" ? "bg-violet-50 text-violet-500" : "bg-slate-100 text-slate-500")">
+                                        <i class="@(typeVal == "Car" ? "ri-car-line" : typeVal == "Motorcycle" ? "ri-motorbike-line" : "ri-truck-line") text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0 text-sm font-semibold text-slate-900">@v.Make</p>
+                                        <p class="mb-0 text-xs text-slate-400">@v.Model</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Registration plate -->
+                            <td>
+                                <span class="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-sm font-bold tracking-widest text-white shadow-sm">
+                                    @v.RegistrationNumber
+                                </span>
+                            </td>
+
+                            <!-- Color -->
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    @if (!string.IsNullOrEmpty(v.Color))
+                                    {
+                                        <span class="h-3 w-3 rounded-full border border-slate-300 flex-shrink-0"
+                                              style="background-color: @(v.Color.ToLower() switch
+                                              {
+                                                  "white" => "#ffffff",
+                                                  "black" => "#1e293b",
+                                                  "silver" => "#94a3b8",
+                                                  "grey" or "gray" => "#64748b",
+                                                  "red" => "#ef4444",
+                                                  "blue" => "#3b82f6",
+                                                  "green" => "#22c55e",
+                                                  "yellow" => "#eab308",
+                                                  "orange" => "#f97316",
+                                                  "maroon" => "#7f1d1d",
+                                                  "brown" => "#92400e",
+                                                  _ => "#e2e8f0"
+                                              })"></span>
+                                        <span class="text-sm text-slate-700">@v.Color</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-xs text-slate-400">Not specified</span>
+                                    }
+                                </div>
+                            </td>
+
+                            <!-- Type badge -->
+                            <td>
+                                @if (typeVal == "Car")
+                                {
+                                    <span class="ss-badge ss-badge-blue">
+                                        <i class="ri-car-line"></i>Car
+                                    </span>
+                                }
+                                else if (typeVal == "Motorcycle")
+                                {
+                                    <span class="ss-badge ss-badge-purple">
+                                        <i class="ri-motorbike-line"></i>Motorcycle
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ss-badge ss-badge-slate">@typeVal</span>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+            <p class="text-xs text-slate-500">
+                Showing <span class="font-semibold text-slate-700" id="ss-visible-count">@total</span>
+                of <span class="font-semibold text-slate-700">@total</span> vehicles
+            </p>
+            <p class="text-xs text-slate-400">@cars car@(cars != 1 ? "s" : "") · @bikes motorcycle@(bikes != 1 ? "s" : "")</p>
+        </div>
+
+    </div>
+}
+
+
+@section Scripts {
+    <script>
+        let activeFilter = 'all';
+
+        function setFilter(val) {
+            activeFilter = val;
+            document.querySelectorAll('.ss-filter-btn').forEach(b => b.classList.remove('ss-filter-active'));
+            const btn = document.getElementById('f-' + val);
+            if (btn) btn.classList.add('ss-filter-active');
+            filterTable();
+        }
+
+        function filterTable() {
+            const q = (document.getElementById('ss-search').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('#ss-vehicles-table tbody tr');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const searchText = row.dataset.search || '';
+                const typeVal = row.dataset.type || '';
+
+                const matchSearch = !q || searchText.includes(q);
+                let matchFilter = true;
+                if (activeFilter === 'Car') matchFilter = typeVal === 'Car';
+                else if (activeFilter === 'Motorcycle') matchFilter = typeVal === 'Motorcycle';
+                else if (activeFilter === 'other') matchFilter = typeVal !== 'Car' && typeVal !== 'Motorcycle';
+
+                const show = matchSearch && matchFilter;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+
+            const el = document.getElementById('ss-visible-count');
+            if (el) el.textContent = visible;
+        }
+    </script>
+
+    <style>
+        .ss-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgb(226 232 240);
+            background: white;
+            color: rgb(71 85 105);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+            .ss-filter-btn:hover {
+                background: rgb(241 245 249);
+                color: rgb(15 23 42);
+            }
+
+        .ss-filter-active {
+            background: rgb(37 99 235) !important;
+            color: white !important;
+            border-color: rgb(37 99 235) !important;
+        }
+    </style>
+}

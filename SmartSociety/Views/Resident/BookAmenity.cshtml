@@ -1,0 +1,180 @@
+﻿@model SmartSociety.Models.Amenity
+
+@{
+    ViewData["Title"] = "Book " + Model.Name;
+    Layout = "_ResidentLayout";
+
+    string amenityIcon = Model.Name?.ToLower() switch
+    {
+        var n when n?.Contains("pool") == true => "ri-drop-line",
+        var n when n?.Contains("gym") == true => "ri-run-line",
+        var n when n?.Contains("hall") == true => "ri-building-2-line",
+        var n when n?.Contains("garden") == true => "ri-plant-line",
+        var n when n?.Contains("tennis") == true => "ri-ping-pong-line",
+        _ => "ri-community-line"
+    };
+}
+
+<div class="mx-auto max-w-2xl">
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">Book @Model.Name</h1>
+            <p class="mt-0.5 text-sm text-slate-500">Reserve this facility for your chosen date and time.</p>
+        </div>
+        <a asp-controller="Resident" asp-action="Amenities" class="ss-btn ss-btn-ghost">
+            <i class="ri-arrow-left-line"></i>All amenities
+        </a>
+    </div>
+
+    <!-- Amenity banner -->
+    <div class="mb-5 flex items-start gap-4 rounded-2xl border border-teal-200 bg-teal-50 p-5">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-600 text-xl">
+            <i class="@amenityIcon"></i>
+        </div>
+        <div>
+            <h2 class="mb-0 font-bold text-slate-900">@Model.Name</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="mb-0 mt-1 text-sm leading-6 text-slate-600">@Model.Description</p>
+            }
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <i class="ri-error-warning-line mt-0.5 shrink-0 text-lg text-red-500"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    <div class="ss-card">
+
+        <div class="ss-card-header">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <i class="ri-calendar-check-line text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0 text-base font-bold text-slate-900">Booking Details</h2>
+                    <p class="mb-0 text-xs text-slate-500">Choose your preferred date and time slot</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-controller="Resident" asp-action="BookAmenity" method="post" class="ss-card-body">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="amenityId" value="@Model.AmenityId" />
+
+            <div class="space-y-5">
+
+                <!-- Booking Date -->
+                <div>
+                    <label class="ss-label">Booking Date</label>
+                    <div class="relative">
+                        <i class="ri-calendar-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="date" name="bookingDate" id="bookingDate"
+                               required class="ss-input pl-10" oninput="updateDuration()" />
+                    </div>
+                    <p class="mt-1.5 text-xs text-slate-400">You cannot book for past dates.</p>
+                </div>
+
+                <!-- Time Slots -->
+                <div>
+                    <label class="ss-label">Time Slot</label>
+                    <div class="grid gap-4 sm:grid-cols-2">
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-slate-500">Start Time</label>
+                            <div class="relative">
+                                <i class="ri-time-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="time" name="startTime" id="startTime"
+                                       required class="ss-input pl-10" oninput="updateDuration()" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-slate-500">End Time</label>
+                            <div class="relative">
+                                <i class="ri-time-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="time" name="endTime" id="endTime"
+                                       required class="ss-input pl-10" oninput="updateDuration()" />
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Duration preview -->
+                    <div id="duration-preview" class="mt-2 hidden flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-2 text-xs font-medium text-teal-700">
+                        <i class="ri-time-line"></i>
+                        Duration: <span id="duration-text" class="font-bold"></span>
+                    </div>
+                    <div id="time-error" class="mt-2 hidden text-xs font-medium text-red-600">
+                        <i class="ri-error-warning-line"></i> End time must be after start time
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                    <i class="ri-information-line mt-0.5 text-blue-600"></i>
+                    <p class="mb-0 text-sm leading-6 text-blue-700">
+                        Bookings are subject to admin approval. You will see the status update in your bookings.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-3 border-t border-slate-100 pt-5">
+                <button type="submit" id="submit-btn" class="ss-btn ss-btn-primary">
+                    <i class="ri-check-line"></i>Confirm booking
+                </button>
+                <a asp-controller="Resident" asp-action="Amenities" class="ss-btn ss-btn-ghost">Cancel</a>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        // Set minimum date to today
+        document.getElementById('bookingDate').min = new Date().toISOString().split('T')[0];
+
+        function updateDuration() {
+            const date = document.getElementById('bookingDate').value;
+            const start = document.getElementById('startTime').value;
+            const end = document.getElementById('endTime').value;
+            const preview = document.getElementById('duration-preview');
+            const error = document.getElementById('time-error');
+            const btn = document.getElementById('submit-btn');
+
+            if (!start || !end) { preview.classList.add('hidden'); error.classList.add('hidden'); return; }
+
+            const [sh, sm] = start.split(':').map(Number);
+            const [eh, em] = end.split(':').map(Number);
+            const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+
+            if (diffMins <= 0) {
+                preview.classList.add('hidden');
+                error.classList.remove('hidden');
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            error.classList.add('hidden');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            const hrs = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            document.getElementById('duration-text').textContent =
+                hrs > 0 ? `${hrs}h ${mins > 0 ? mins + 'm' : ''}` : `${mins}m`;
+            preview.classList.remove('hidden');
+        }
+    </script>
+}
