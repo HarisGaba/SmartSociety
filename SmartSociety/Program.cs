@@ -54,6 +54,9 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
 
+    var db = services.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+
     await DbInitializer.SeedRolesAndAdminAsync(services);
 
     // Optional demo data (set "SeedDemoData": false in appsettings.json for a real customer)
